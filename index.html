@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=1.0.1">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -303,14 +303,14 @@
             <input id="importFileInput" type="file" accept="application/json,.json" hidden>
           </div>
         </section>
-
-        <!-- 底部版本信息与防缓存强制更新 -->
-        <footer class="app-footer">
-          <span id="appVersionText">微光 nocnt · v1.0.0</span>
-          <span class="dot-sep" aria-hidden="true">·</span>
-          <button id="forceUpdateBtn" class="text-link-btn" type="button" data-i18n="forceUpdate">更新版本</button>
-        </footer>
       </section>
+
+      <!-- 全局页面底部版本信息与防缓存更新入口（全 Tab 底部均清晰可见） -->
+      <footer class="app-footer">
+        <span id="appVersionText">微光 nocnt · v1.0.1</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
+      </footer>
     </main>
 
     <!-- 底部类小程序 4 Tab 导航栏 -->
@@ -404,6 +404,6 @@
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=1.0.1"></script>
 </body>
 </html>

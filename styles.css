@@ -986,15 +986,31 @@ body {
 }
 
 .app-footer {
-  margin-top: 28px;
-  padding: 18px 0 8px;
+  margin: 12px 22px 6px;
+  padding: 16px 0 8px;
   border-top: 1px solid var(--line-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+.footer-update-btn {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  color: var(--accent-amber);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 160ms var(--ease-out);
+}
+
+.footer-update-btn:hover {
+  opacity: 0.82;
 }
 
 /* ==================== 底部类小程序 TabBar ==================== */

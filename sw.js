@@ -1,5 +1,5 @@
 // 微光 nocnt · 离线优先 Service Worker（版本号联动强制更新）
-const CACHE_NAME = 'nocnt-still-light-v1.0.0';
+const CACHE_NAME = 'nocnt-still-light-v1.0.1';
 const CORE_ASSETS = [
   './',
   './index.html',

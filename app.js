@@ -1173,6 +1173,7 @@ function bindEvents() {
 
   // 一键清缓存更新版本（专治微信与 iOS Safari 顽固 PWA 缓存）
   els.forceUpdateBtn.addEventListener('click', async () => {
+    showToast(state.lang === 'en' ? 'Clearing cache and refreshing...' : '正在清理缓存并刷新至最新版本…');
     try {
       if ('serviceWorker' in navigator) {
         const regs = await navigator.serviceWorker.getRegistrations();
