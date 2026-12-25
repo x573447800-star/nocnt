@@ -1,0 +1,19 @@
+{
+  "name": "微光 nocnt · 深夜断联与冲动熔断",
+  "short_name": "微光 nocnt",
+  "description": "本地私密的情感断联与深夜冲动拦截工具。区分偷看与真联系，写完即焚，陪你体面走回自己的生活。",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0D11",
+  "theme_color": "#0B0D11",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

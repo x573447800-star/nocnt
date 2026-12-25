@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0D11">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>微光 nocnt · 深夜断联与冲动熔断</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient-veil" aria-hidden="true"></div>
+
+  <!-- 主应用类小程序容器 -->
+  <div id="appShell" class="app-shell">
+    <!-- 极简顶栏 -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.4"/>
+            <path d="M14.8 6.4A6.2 6.2 0 1 0 17.6 15a5.4 5.4 0 0 1-2.8-8.6Z" fill="#E2A86B"/>
+          </svg>
+        </span>
+        <span class="brand-wordmark" data-i18n="brandTitle">微光 · nocnt</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="langToggleBtn" class="icon-text-btn" type="button" aria-label="切换语言">EN</button>
+        <button id="camouflageBtn" class="icon-btn" type="button" title="一键伪装番茄钟（防窥屏）" aria-label="一键伪装番茄钟">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13" r="7.5"/>
+            <path d="M12 9.5v3.8l2.4 1.6"/>
+            <path d="M9.5 2.5h5"/>
+          </svg>
+        </button>
+        <button id="quickSettingsBtn" class="icon-btn" type="button" title="修改起始时间与设置" aria-label="修改起始时间与设置">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7h16"/>
+            <path d="M4 17h16"/>
+            <circle cx="9" cy="7" r="2.2" fill="#0B0D11"/>
+            <circle cx="15" cy="17" r="2.2" fill="#0B0D11"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 心理危机安全护栏提示（仅在检测到极端高危词时静默展开） -->
+    <aside id="crisisBanner" class="crisis-banner" role="alert" hidden>
+      <div class="crisis-head">
+        <h2 id="crisisTitle">这一刻很难熬，你不需要一个人扛</h2>
+        <button id="closeCrisisBtn" class="text-link-btn" type="button">收起</button>
+      </div>
+      <p id="crisisBody" class="crisis-body"></p>
+      <ul id="crisisHotlines" class="crisis-hotlines"></ul>
+    </aside>
+
+    <!-- 主内容滚动视口 -->
+    <main class="main-viewport">
+      <!-- ==================== TAB 1：守夜（主计数） ==================== -->
+      <section id="panelHome" class="tab-panel" data-panel="home">
+        <div class="moon-stage">
+          <div class="moon-ring-wrap" aria-hidden="true">
+            <svg id="moonRingSvg" class="moon-ring-svg" viewBox="0 0 220 220">
+              <defs>
+                <linearGradient id="stageMoonGrad" x1="20%" y1="15%" x2="82%" y2="85%">
+                  <stop offset="0%" stop-color="#F7E3C9"/>
+                  <stop offset="56%" stop-color="#E2A86B"/>
+                  <stop offset="100%" stop-color="#B0743E"/>
+                </linearGradient>
+                <clipPath id="stageMoonClip">
+                  <circle cx="110" cy="110" r="52"/>
+                </clipPath>
+              </defs>
+              <circle cx="110" cy="110" r="92" fill="none" stroke="rgba(242, 239, 233, 0.08)" stroke-width="1.5"/>
+              <circle id="moonProgressArc" cx="110" cy="110" r="92" fill="none" stroke="#E2A86B" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round" transform="rotate(-90 110 110)"/>
+              <circle cx="110" cy="110" r="52" fill="url(#stageMoonGrad)" opacity="0.22"/>
+              <g clip-path="url(#stageMoonClip)">
+                <circle cx="110" cy="110" r="52" fill="url(#stageMoonGrad)"/>
+                <circle id="moonShadowDisc" cx="92" cy="107" r="53" fill="#0D1016"/>
+              </g>
+            </svg>
+          </div>
+
+          <p class="stage-lead" data-i18n="reclaimingLead">夺回自己的静谧时光</p>
+          <h1 class="day-counter" aria-live="polite">
+            <span id="currentDaysNum" class="day-number">0</span>
+            <span id="currentDaysUnit" class="day-unit" data-i18n="dayUnit">天</span>
+          </h1>
+
+          <p id="liveClock" class="live-clock" aria-label="实时精确时长">00 时 00 分 00 秒</p>
+          <p id="phaseScienceNote" class="phase-note"></p>
+        </div>
+
+        <!-- 清晰单行三列指标带（无套娃卡片，极细线划分） -->
+        <div class="metrics-strip" role="list">
+          <div class="metric-cell" role="listitem">
+            <span id="metricTotalSober" class="metric-value">0</span>
+            <span class="metric-label" data-i18n="metricSober">累计清醒天数</span>
+          </div>
+          <div class="metric-cell" role="listitem">
+            <span id="metricLurkDays" class="metric-value metric-value-cool">0</span>
+            <span class="metric-label" data-i18n="metricLurk">偷看日·不清零</span>
+          </div>
+          <div class="metric-cell" role="listitem">
+            <span id="metricBurnCount" class="metric-value">0</span>
+            <span class="metric-label" data-i18n="metricBurn">已焚冲动信</span>
+          </div>
+        </div>
+
+        <!-- 单一高优主行动按钮 -->
+        <div class="primary-action-block">
+          <button id="goSosBtn" class="btn-primary-amber" type="button" data-i18n="ctaSos">
+            深夜急救 · 帮我忍住
+          </button>
+          <div class="secondary-links-row">
+            <button id="openLurkSheetBtn" class="text-action-btn" type="button" data-i18n="actionLurk">
+              手滑偷看了主页
+            </button>
+            <span class="dot-sep" aria-hidden="true">·</span>
+            <button id="openRelapseSheetBtn" class="text-action-btn text-action-muted" type="button" data-i18n="actionRelapse">
+              真联系了，归档重来
+            </button>
+          </div>
+        </div>
+
+        <!-- 今日 1 秒情绪签到 -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2 data-i18n="moodHeading">今晚状态如何</h2>
+            <span id="moodStatusText" class="section-meta"></span>
+          </div>
+          <div id="moodSegment" class="segmented-control" role="radiogroup" aria-label="今日情绪签到"></div>
+        </section>
+
+        <!-- 月相里程碑轨道 -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2 data-i18n="milestoneHeading">自我重建阶梯</h2>
+            <span id="nextMilestoneMeta" class="section-meta"></span>
+          </div>
+          <div class="progress-rail" aria-hidden="true">
+            <div id="milestoneFillBar" class="progress-rail-fill"></div>
+          </div>
+          <ol id="milestoneList" class="milestone-list"></ol>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 2：急诊（SOS 90 秒熔断室） ==================== -->
+      <section id="panelSos" class="tab-panel" data-panel="sos" hidden>
+        <section class="sos-breathe-stage">
+          <h2 class="section-title-lg" data-i18n="sosHeading">先熬过这 90 秒冲动浪头</h2>
+          <p class="section-desc" data-i18n="sosSub">
+            生理上一次强烈想发消息的冲动通常在 90 秒内达到峰顶并回落。跟着圆环慢慢吸气，把手机从指尖情绪里夺回来。
+          </p>
+
+          <div class="breath-arena">
+            <div id="breathHalo" class="breath-halo" aria-hidden="true"></div>
+            <div id="breathOrb" class="breath-orb">
+              <span id="breathCue" class="breath-cue" data-i18n="breathReady">准备就绪</span>
+              <span id="breathTimer" class="breath-timer">01:30</span>
+            </div>
+          </div>
+
+          <div class="breath-controls">
+            <button id="breathToggleBtn" class="btn-primary-amber" type="button" data-i18n="breathStart">
+              开始 90 秒 4-7-8 呼吸
+            </button>
+            <div class="secondary-links-row">
+              <button id="breathSoundBtn" class="text-action-btn" type="button" aria-pressed="false" data-i18n="soundOff">
+                柔和节拍音：关
+              </button>
+              <span class="dot-sep" aria-hidden="true">·</span>
+              <button id="markUrgeWinBtn" class="text-action-btn text-action-calm" type="button" data-i18n="markWin">
+                浪头过去了，记我忍住 1 次
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 醒脑红旗保险箱 -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2 data-i18n="redFlagHeading">清醒时留给自己的提醒</h2>
+            <button id="nextRedFlagBtn" class="text-link-btn" type="button" data-i18n="nextRedFlag">换一条</button>
+          </div>
+
+          <blockquote id="featuredRedFlag" class="red-flag-quote"></blockquote>
+
+          <details id="redFlagManager" class="subtle-details">
+            <summary data-i18n="manageRedFlags">添加或管理我的醒脑清单</summary>
+            <form id="redFlagForm" class="inline-form">
+              <input id="redFlagInput" type="text" maxlength="160" autocomplete="off" placeholder="写下一件曾让你彻底清醒的事" aria-label="新增醒脑红旗">
+              <button type="submit" class="btn-subtle-submit" data-i18n="addBtn">存入</button>
+            </form>
+            <ul id="redFlagList" class="plain-list"></ul>
+          </details>
+        </section>
+
+        <!-- 快捷转入焚毁室 -->
+        <section class="section-block sos-handoff">
+          <p class="section-desc" data-i18n="sosToBurnDesc">还是满肚子话憋得难受？把想发给对方的每一个字敲进虚拟对话框，亲手点燃烧掉。</p>
+          <button id="sosToBurnBtn" class="text-link-btn strong-link" type="button" data-i18n="sosToBurnBtn">
+            进入未寄焚毁信箱 →
+          </button>
+        </section>
+      </section>
+
+      <!-- ==================== TAB 3：焚毁（未寄信箱） ==================== -->
+      <section id="panelBurn" class="tab-panel panel-burn" data-panel="burn" hidden>
+        <div class="burn-header">
+          <div>
+            <h2 id="burnTargetName" class="burn-target">那个人</h2>
+            <p class="burn-safety-note" data-i18n="burnSafety">本地离线虚拟窗口 · 绝不会发给任何人，焚毁后正文彻底清空</p>
+          </div>
+          <button id="burnAllBtn" class="btn-ember-action" type="button" disabled data-i18n="burnAll">
+            全部点燃焚毁
+          </button>
+        </div>
+
+        <div id="burnStage" class="burn-stage">
+          <canvas id="emberCanvas" class="ember-canvas" aria-hidden="true"></canvas>
+          <div id="burnEmptyHint" class="burn-empty-hint">
+            <p data-i18n="burnEmptyTitle">想发给对方的，全部打在这里</p>
+            <p class="burn-empty-sub" data-i18n="burnEmptySub">委屈、质问、思念都可以发泄出来，然后亲手看它们化作余烬散去。</p>
+          </div>
+          <div id="burnBubbles" class="burn-bubbles" aria-live="polite"></div>
+          <div id="burnClosingBanner" class="burn-closing-banner" hidden></div>
+        </div>
+
+        <form id="burnComposer" class="burn-composer">
+          <textarea id="burnInput" rows="2" maxlength="500" placeholder="把想说却不该发出的话敲在这里…" aria-label="输入未寄出的消息"></textarea>
+          <button type="submit" class="btn-send-draft" data-i18n="burnSendDraft">放进待焚</button>
+        </form>
+      </section>
+
+      <!-- ==================== TAB 4：档案（3:4 战报海报 + 历史征程 + 备份） ==================== -->
+      <section id="panelArchive" class="tab-panel" data-panel="archive" hidden>
+        <!-- 3:4 脱敏战报海报工坊 -->
+        <section class="section-block first-section">
+          <div class="section-head">
+            <h2 data-i18n="posterHeading">3:4 脱敏战报海报</h2>
+            <span class="section-meta" data-i18n="posterPrivacyTag">自动隐藏姓名与私密内容</span>
+          </div>
+
+          <div id="posterStyleSegment" class="segmented-control" role="radiogroup" aria-label="选择海报文案风格"></div>
+
+          <div class="poster-preview-frame">
+            <canvas id="posterCanvas" width="1080" height="1440" aria-label="3:4 断联战报海报预览"></canvas>
+          </div>
+
+          <button id="downloadPosterBtn" class="btn-primary-amber" type="button" data-i18n="downloadPoster">
+            保存高清 PNG 海报（1080×1440）
+          </button>
+          <div class="secondary-links-row">
+            <button id="copyShareCopyBtn" class="text-action-btn" type="button" data-i18n="copyShareCopy">
+              复制小红书 / 朋友圈配文与标签
+            </button>
+          </div>
+        </section>
+
+        <!-- 历史征程与累计清醒记录 -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2 data-i18n="journeyHeading">征程与清醒档案</h2>
+            <span id="longestStreakMeta" class="section-meta"></span>
+          </div>
+          <p class="section-desc" data-i18n="journeySub">
+            即便曾经反复，你熬过的每一天依然真实算数。这里记录你的累计清醒天数与历次复盘。
+          </p>
+          <ul id="archiveList" class="plain-list"></ul>
+        </section>
+
+        <!-- 旅程设置与本地数据保险箱 -->
+        <section class="section-block">
+          <div class="section-head">
+            <h2 data-i18n="vaultHeading">本地设置与数据备份</h2>
+            <span class="section-meta" data-i18n="localOnlyTag">纯本机存储</span>
+          </div>
+
+          <div class="settings-rows">
+            <label class="field-row">
+              <span data-i18n="labelStartDate">断联起始时间（支持补录）</span>
+              <input id="startDateInput" type="datetime-local">
+            </label>
+            <label class="field-row">
+              <span data-i18n="labelAlias">焚毁窗口模糊代号（仅本机可见）</span>
+              <input id="aliasInput" type="text" maxlength="24" placeholder="例如：那个人 / M">
+            </label>
+          </div>
+
+          <div class="vault-actions-row">
+            <button id="saveSettingsBtn" class="btn-subtle-submit" type="button" data-i18n="saveSettings">保存设置</button>
+            <button id="exportBackupBtn" class="text-link-btn" type="button" data-i18n="exportBackup">导出 JSON 备份</button>
+            <button id="importBackupBtn" class="text-link-btn" type="button" data-i18n="importBackup">导入恢复</button>
+            <input id="importFileInput" type="file" accept="application/json,.json" hidden>
+          </div>
+        </section>
+
+        <!-- 底部版本信息与防缓存强制更新 -->
+        <footer class="app-footer">
+          <span id="appVersionText">微光 nocnt · v1.0.0</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <button id="forceUpdateBtn" class="text-link-btn" type="button" data-i18n="forceUpdate">更新版本</button>
+        </footer>
+      </section>
+    </main>
+
+    <!-- 底部类小程序 4 Tab 导航栏 -->
+    <nav class="tabbar" role="tablist" aria-label="主导航">
+      <button class="tab-item is-active" type="button" role="tab" aria-selected="true" data-tab="home">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.4 4.8A8 8 0 1 0 19.2 16a6.8 6.8 0 0 1-3.8-11.2Z"/>
+        </svg>
+        <span data-i18n="tabHome">守夜</span>
+      </button>
+
+      <button class="tab-item" type="button" role="tab" aria-selected="false" data-tab="sos">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="8.5"/>
+          <circle cx="12" cy="12" r="3.4"/>
+        </svg>
+        <span data-i18n="tabSos">急诊</span>
+      </button>
+
+      <button class="tab-item" type="button" role="tab" aria-selected="false" data-tab="burn">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12.4 3.4c.5 3.2-2.2 4.8-2.2 7.6a3.4 3.4 0 0 0 6.5 1.3c1.3 1.4 1.8 3.2 1.1 5A6.2 6.2 0 0 1 6 15.2c0-4.4 3.4-6.4 6.4-11.8Z"/>
+        </svg>
+        <span data-i18n="tabBurn">焚毁</span>
+      </button>
+
+      <button class="tab-item" type="button" role="tab" aria-selected="false" data-tab="archive">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4.5" y="4" width="15" height="16" rx="2.2"/>
+          <path d="M8.5 9.5h7"/>
+          <path d="M8.5 14h4.5"/>
+        </svg>
+        <span data-i18n="tabArchive">档案</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 底部轻量抽屉（用于记一次偷看 / 归档一次真联系） -->
+  <div id="sheetBackdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">记录</h2>
+        <button id="closeSheetBtn" class="text-link-btn" type="button" data-i18n="cancelBtn">取消</button>
+      </div>
+      <p id="sheetDesc" class="section-desc"></p>
+
+      <!-- Lurk 表单 -->
+      <form id="lurkForm" class="sheet-form" hidden>
+        <label class="field-row">
+          <span data-i18n="lurkNoteLabel">刚才是什么触发了你（选填）</span>
+          <input id="lurkNoteInput" type="text" maxlength="120" placeholder="例如：睡前刷朋友圈顺手点进去了">
+        </label>
+        <button type="submit" class="btn-primary-amber" data-i18n="confirmLurkBtn">记一次偷看（保留主连胜）</button>
+      </form>
+
+      <!-- 真联系归档表单 -->
+      <form id="relapseForm" class="sheet-form" hidden>
+        <div class="field-row">
+          <span data-i18n="relapseTriggerLabel">这次触发点是什么</span>
+          <select id="relapseTriggerSelect"></select>
+        </div>
+        <label class="field-row">
+          <span data-i18n="relapseNoteLabel">留给下一次自己的提醒（选填）</span>
+          <input id="relapseNoteInput" type="text" maxlength="160" placeholder="例如：发完之后还是没有得到想要的答案">
+        </label>
+        <button type="submit" class="btn-danger-outline" data-i18n="confirmRelapseBtn">归档本段历程并重新启程</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 防窥屏伪装外壳：真实可用的极简 25:00 专注番茄钟 -->
+  <div id="camouflageLayer" class="camouflage-layer" hidden>
+    <header class="camo-header">
+      <span id="camoTitle" class="camo-title">专注番茄钟</span>
+      <button id="exitCamouflageBtn" class="icon-btn" type="button" title="返回微光" aria-label="退出伪装模式">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M15.4 4.8A8 8 0 1 0 19.2 16a6.8 6.8 0 0 1-3.8-11.2Z"/>
+        </svg>
+      </button>
+    </header>
+    <div class="camo-body">
+      <p id="camoClock" class="camo-clock">25:00</p>
+      <p id="camoStatus" class="camo-status" data-i18n="camoIdle">保持专注，减少外界干扰</p>
+      <div class="camo-actions">
+        <button id="camoToggleBtn" class="btn-subtle-submit" type="button" data-i18n="camoStart">开始专注</button>
+        <button id="camoResetBtn" class="text-link-btn" type="button" data-i18n="camoReset">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
