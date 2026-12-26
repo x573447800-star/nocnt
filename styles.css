@@ -1310,7 +1310,7 @@ input, select, textarea {
   opacity: 0.8;
 }
 
-/* ==================== 底部类小程序 TabBar ==================== */
+/* ==================== 底部类小程序 TabBar（5 套竞品对标样式） ==================== */
 .tabbar {
   position: fixed;
   bottom: 0;
@@ -1320,12 +1320,14 @@ input, select, textarea {
   max-width: var(--shell-max-w);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  align-items: center;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   background: var(--bg-tabbar);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-top: 1px solid var(--line-subtle);
   z-index: 30;
+  overflow: visible;
 }
 
 @media (min-width: 520px) {
@@ -1337,13 +1339,14 @@ input, select, textarea {
 }
 
 .tab-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
   min-height: 50px;
-  padding: 4px;
+  padding: 5px 4px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -1351,11 +1354,165 @@ input, select, textarea {
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: color 160ms var(--ease-out);
+  transition: color 160ms var(--ease-out), background-color 180ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.tab-item:active {
+  transform: scale(0.96);
 }
 
 .tab-item.is-active {
   color: var(--accent-main);
+}
+
+.tab-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+
+.tab-ico svg {
+  display: block;
+}
+
+.tab-label {
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* 版 1：温柔陪伴岛（悬浮玻璃药丸岛 + 柔雾选中胶囊 + 底缘防透字柔和遮罩） */
+.tabbar[data-nav="pill"] {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 24px);
+  max-width: calc(var(--shell-max-w) - 24px);
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 18px 0 12px var(--bg-canvas);
+}
+
+@media (min-width: 520px) {
+  .tabbar[data-nav="pill"] {
+    bottom: 12px;
+    margin: 0 auto 12px;
+  }
+}
+
+.tabbar[data-nav="pill"] .tab-item {
+  min-height: 46px;
+  border-radius: 999px;
+  padding: 5px 2px;
+}
+
+.tabbar[data-nav="pill"] .tab-item.is-active {
+  background: var(--accent-soft);
+}
+
+/* 版 2：极简克制光条（顶部 26px 居中指示短条） */
+.tabbar[data-nav="bar"] .tab-item::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 26px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--accent-main);
+  transform: translateX(-50%) scaleX(0);
+  opacity: 0;
+  transition: transform 200ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+.tabbar[data-nav="bar"] .tab-item.is-active::before {
+  transform: translateX(-50%) scaleX(1);
+  opacity: 1;
+}
+
+/* 版 3：大女主 SOS 强调（第 2 位 SOS 微凸圆钮高亮） */
+.tabbar[data-nav="sos"] .tab-item[data-tab="sos"] .tab-ico {
+  width: 40px;
+  height: 40px;
+  margin-top: -16px;
+  margin-bottom: 1px;
+  border-radius: 50%;
+  background: var(--accent-cta-bg);
+  color: var(--accent-cta-text);
+  box-shadow: 0 6px 18px var(--accent-cta-shadow), 0 0 0 4px var(--bg-canvas);
+}
+
+.tabbar[data-nav="sos"] .tab-item[data-tab="sos"] .tab-label {
+  color: var(--accent-main);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* 版 4：诗意手账防社死（圆弧手账底栏 + 双色图标 + 底部柔光圆点） */
+.tabbar[data-nav="duotone"] {
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08);
+  padding-top: 8px;
+}
+
+.tabbar[data-nav="duotone"] .tab-item::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent-main);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.tabbar[data-nav="duotone"] .tab-item.is-active::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 版 5：法式画报纯排版（无图标 · 衬线字标 + 竖细线 + 底部细划线） */
+.tabbar[data-nav="editorial"] {
+  padding-top: 8px;
+}
+
+.tabbar[data-nav="editorial"] .tab-ico {
+  display: none;
+}
+
+.tabbar[data-nav="editorial"] .tab-item {
+  min-height: 46px;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+}
+
+.tabbar[data-nav="editorial"] .tab-item + .tab-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 28%;
+  bottom: 28%;
+  width: 1px;
+  background: var(--line-subtle);
+}
+
+.tabbar[data-nav="editorial"] .tab-item.is-active {
+  font-weight: 600;
+}
+
+.tabbar[data-nav="editorial"] .tab-item::after {
+  content: '';
+  width: 22px;
+  height: 1.8px;
+  margin-top: 4px;
+  background: var(--accent-main);
+  transform: scaleX(0);
+  transition: transform 200ms var(--ease-out);
+}
+
+.tabbar[data-nav="editorial"] .tab-item.is-active::after {
+  transform: scaleX(1);
 }
 
 /* ==================== 底部抽屉与 6 套版本画廊 ==================== */
@@ -1400,6 +1557,66 @@ input, select, textarea {
   gap: 14px;
 }
 
+.gallery-group-title {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.gallery-group-gap {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.nav-style-list {
+  display: grid;
+  gap: 8px;
+}
+
+.nav-style-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.nav-style-option[aria-checked="true"] {
+  border-color: var(--accent-main);
+  box-shadow: 0 0 0 1px var(--accent-main);
+}
+
+.nav-style-title {
+  display: block;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.nav-style-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.nav-style-active-mark {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-main);
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1407,7 +1624,67 @@ input, select, textarea {
 }
 
 @media (max-width: 340px) {
-  .theme-grid {
+  .gallery-group-title {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.gallery-group-gap {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-subtle);
+}
+
+.nav-style-list {
+  display: grid;
+  gap: 8px;
+}
+
+.nav-style-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.nav-style-option[aria-checked="true"] {
+  border-color: var(--accent-main);
+  box-shadow: 0 0 0 1px var(--accent-main);
+}
+
+.nav-style-title {
+  display: block;
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.nav-style-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.nav-style-active-mark {
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--accent-main);
+}
+
+.theme-grid {
     grid-template-columns: 1fr;
   }
 }

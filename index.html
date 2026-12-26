@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-title" content="微光">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>微光 · 深夜断联与冲动熔断</title>
-  <link rel="manifest" href="./manifest.json?v=2.0.0">
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.0.0">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.0.0">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.0.0">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.0.0">
-  <link rel="stylesheet" href="./styles.css?v=2.0.0">
+  <link rel="manifest" href="./manifest.json?v=2.1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.1.0">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.1.0">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.1.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.1.0">
+  <link rel="stylesheet" href="./styles.css?v=2.1.0">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -296,43 +296,32 @@
 
       <!-- 全局页面底部版本信息与防缓存更新入口 -->
       <footer class="app-footer">
-        <span id="appVersionText">微光 · v2.0.0</span>
+        <span id="appVersionText">微光 · v2.1.0</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
       </footer>
     </main>
 
-    <!-- 底部类小程序 4 Tab 导航栏 -->
-    <nav class="tabbar" role="tablist" aria-label="主导航">
+    <!-- 底部类小程序 4 Tab 导航栏（支持 5 套竞品对标版本实时切换） -->
+    <nav id="mainTabbar" class="tabbar" data-nav="pill" role="tablist" aria-label="主导航">
       <button class="tab-item is-active" type="button" role="tab" aria-selected="true" data-tab="home">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M15.4 4.8A8 8 0 1 0 19.2 16a6.8 6.8 0 0 1-3.8-11.2Z"/>
-        </svg>
-        <span data-i18n="tabHome">守夜</span>
+        <span class="tab-ico" aria-hidden="true"></span>
+        <span class="tab-label">今日</span>
       </button>
 
       <button class="tab-item" type="button" role="tab" aria-selected="false" data-tab="sos">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="8.5"/>
-          <circle cx="12" cy="12" r="3.4"/>
-        </svg>
-        <span data-i18n="tabSos">急诊</span>
+        <span class="tab-ico" aria-hidden="true"></span>
+        <span class="tab-label">稳住</span>
       </button>
 
       <button class="tab-item" type="button" role="tab" aria-selected="false" data-tab="burn">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12.4 3.4c.5 3.2-2.2 4.8-2.2 7.6a3.4 3.4 0 0 0 6.5 1.3c1.3 1.4 1.8 3.2 1.1 5A6.2 6.2 0 0 1 6 15.2c0-4.4 3.4-6.4 6.4-11.8Z"/>
-        </svg>
-        <span data-i18n="tabBurn">焚毁</span>
+        <span class="tab-ico" aria-hidden="true"></span>
+        <span class="tab-label">树洞</span>
       </button>
 
       <button class="tab-item" type="button" role="tab" aria-selected="false" data-tab="archive">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4.5" y="4" width="15" height="16" rx="2.2"/>
-          <path d="M8.5 9.5h7"/>
-          <path d="M8.5 14h4.5"/>
-        </svg>
-        <span data-i18n="tabArchive">档案</span>
+        <span class="tab-ico" aria-hidden="true"></span>
+        <span class="tab-label">自己</span>
       </button>
     </nav>
   </div>
@@ -375,14 +364,17 @@
     </div>
   </div>
 
-  <!-- 6 套高定版本画廊抽屉（原版深夜微光 + 5 套小红书女性向高定版） -->
+  <!-- 视觉版本与底部 4 菜单双区画廊抽屉 -->
   <div id="themeModalBackdrop" class="sheet-backdrop" hidden>
     <div class="bottom-sheet theme-gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="themeGalleryTitle">
       <div class="sheet-head">
-        <h2 id="themeGalleryTitle" data-i18n="themeGalleryTitle">选择氛围版本（共 6 套）</h2>
+        <h2 id="themeGalleryTitle" data-i18n="themeGalleryTitle">外观与底部菜单版本</h2>
         <button id="closeThemeModalBtn" class="text-link-btn" type="button" data-i18n="closeBtn">关闭</button>
       </div>
-      <p class="section-desc" data-i18n="themeGallerySub">切换版本会同步更换全站配色、主屏动态图腾、治愈语录与 3:4 战报海报画风，记录完整保留。</p>
+      <p class="gallery-group-title" data-i18n="navGroupTitle">底部 4 菜单版本（5 选 1 实时对比）</p>
+      <div id="navStyleList" class="nav-style-list" role="radiogroup" aria-label="底部菜单版本选择"></div>
+
+      <p class="gallery-group-title gallery-group-gap" data-i18n="themeGroupTitle">氛围配色与主屏图腾（共 6 套）</p>
       <div id="themeGrid" class="theme-grid" role="radiogroup" aria-label="视觉版本选择"></div>
     </div>
   </div>
@@ -425,6 +417,6 @@
   <!-- 轻提示 Toast（高于所有弹层与伪装壳） -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js?v=2.0.0"></script>
+  <script type="module" src="./app.js?v=2.1.0"></script>
 </body>
 </html>

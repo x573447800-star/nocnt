@@ -1,7 +1,7 @@
 // 微光 nocnt · 纯 JS 核心状态引擎（零 DOM / 零浏览器依赖，可直接被原生微信小程序零改动复用）
 // 架构原则：所有计算基于严格 UTC epoch 毫秒时间戳，杜绝跨时区或跨午夜漂移。
 
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '2.1.0';
 export const STORAGE_SCHEMA_VERSION = 1;
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60 * 1000;
@@ -298,18 +298,22 @@ export function createInitialState({
   lang = 'zh',
   alias = '',
   startMs = null,
-  themeId = 'midnight'
+  themeId = 'midnight',
+  navStyle = 'pill'
 } = {}) {
   const normalizedLang = lang === 'en' ? 'en' : 'zh';
   const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
   const safeStart = Number.isFinite(startMs) ? Math.min(Math.floor(startMs), safeNow) : safeNow;
   const validThemes = new Set(['midnight', 'camellia', 'seamist', 'matcha', 'velvet', 'editorial']);
+  const validNavs = new Set(['pill', 'bar', 'sos', 'duotone', 'editorial']);
   const safeTheme = validThemes.has(themeId) ? themeId : 'midnight';
+  const safeNav = validNavs.has(navStyle) ? navStyle : 'pill';
 
   return {
     schemaVersion: STORAGE_SCHEMA_VERSION,
     lang: normalizedLang,
     themeId: safeTheme,
+    navStyle: safeNav,
     alias: sanitizeText(alias, 24),
     // 当前正在进行的断联起始毫秒时间戳
     currentStreakStartMs: safeStart,
@@ -667,7 +671,21 @@ export function setTheme(state, themeId, nowMs = Date.now()) {
 }
 
 /**
- * 彻底清空全部历史、偷看与计数，保留语言与主题偏好并从此刻全新开始
+ * 切换底部 4 菜单样式版本（保留全部用户记录）
+ */
+export function setNavStyle(state, navStyle, nowMs = Date.now()) {
+  const validNavs = new Set(['pill', 'bar', 'sos', 'duotone', 'editorial']);
+  const safeNav = validNavs.has(navStyle) ? navStyle : 'pill';
+  const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  return {
+    ...state,
+    navStyle: safeNav,
+    updatedAt: safeNow
+  };
+}
+
+/**
+ * 彻底清空全部历史、偷看与计数，保留语言、主题与底部菜单偏好并从此刻全新开始
  */
 export function resetAllData(state, nowMs = Date.now()) {
   const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
@@ -675,6 +693,7 @@ export function resetAllData(state, nowMs = Date.now()) {
     nowMs: safeNow,
     lang: state?.lang === 'en' ? 'en' : 'zh',
     themeId: state?.themeId || 'midnight',
+    navStyle: state?.navStyle || 'pill',
     alias: '',
     startMs: safeNow
   });
@@ -725,6 +744,7 @@ export function importBackupPayload(rawJson, nowMs = Date.now()) {
     nowMs: safeNow,
     lang: incoming.lang === 'en' ? 'en' : 'zh',
     themeId: incoming.themeId || 'midnight',
+    navStyle: incoming.navStyle || 'pill',
     alias: incoming.alias || '',
     startMs: Math.min(startMs, safeNow)
   });

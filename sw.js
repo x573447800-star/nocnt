@@ -1,13 +1,13 @@
-// 微光 v2.0.0 · 网络优先离线兜底 Service Worker
-const CACHE_NAME = 'nocnt-still-light-v2.0.0';
+// 微光 v2.1.0 · 网络优先离线兜底 Service Worker
+const CACHE_NAME = 'nocnt-still-light-v2.1.0';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.0.0',
-  './app.js?v=2.0.0',
-  './manifest.json?v=2.0.0',
-  './icon.svg?v=2.0.0',
-  './apple-touch-icon.png?v=2.0.0',
+  './styles.css?v=2.1.0',
+  './app.js?v=2.1.0',
+  './manifest.json?v=2.1.0',
+  './icon.svg?v=2.1.0',
+  './apple-touch-icon.png?v=2.1.0',
   './icon-192.png',
   './icon-512.png',
   './core/themes.js',

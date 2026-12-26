@@ -285,3 +285,79 @@ export const THEMES = [
 export function getThemeById(themeId) {
   return THEMES.find((item) => item.id === themeId) || THEMES[0];
 }
+
+// 5 套对标市面爆款竞品的底部 4 菜单完整版本配置（零 DOM 依赖，可供微信小程序直接复用）
+export const DEFAULT_NAV_STYLE = 'pill';
+
+export const NAV_VARIANTS = [
+  {
+    id: 'pill',
+    zhName: '版 1 · 温柔陪伴岛',
+    enName: '1 · Floating Pill',
+    zhDesc: '悬浮玻璃药丸岛 · 今日/稳住/树洞/自己',
+    enDesc: 'Floating glass dock · Today / Steady / Vault / Self',
+    tabs: {
+      home: { zh: '今日', en: 'Today' },
+      sos: { zh: '稳住', en: 'Steady' },
+      burn: { zh: '树洞', en: 'Vault' },
+      archive: { zh: '自己', en: 'Self' }
+    }
+  },
+  {
+    id: 'bar',
+    zhName: '版 2 · 极简克制光条',
+    enName: '2 · Minimal Glow Bar',
+    zhDesc: '顶部柔光指示条 · 戒断/呼吸/未寄/成长',
+    enDesc: 'Top hairline indicator · Clear / Breathe / Unsent / Growth',
+    tabs: {
+      home: { zh: '戒断', en: 'Clear' },
+      sos: { zh: '呼吸', en: 'Breathe' },
+      burn: { zh: '未寄', en: 'Unsent' },
+      archive: { zh: '成长', en: 'Growth' }
+    }
+  },
+  {
+    id: 'sos',
+    zhName: '版 3 · 大女主 SOS 强调',
+    enName: '3 · SOS Spotlight',
+    zhDesc: 'SOS 微凸圆钮高亮 · 清醒/SOS/烧掉/战报',
+    enDesc: 'Raised SOS focal button · Awake / SOS / Burn / Card',
+    tabs: {
+      home: { zh: '清醒', en: 'Awake' },
+      sos: { zh: 'SOS', en: 'SOS' },
+      burn: { zh: '烧掉', en: 'Burn' },
+      archive: { zh: '战报', en: 'Card' }
+    }
+  },
+  {
+    id: 'duotone',
+    zhName: '版 4 · 诗意手账防社死',
+    enName: '4 · Poetic Duotone',
+    zhDesc: '圆弧双色面性图标 · 安屿/止念/焚信/拾光',
+    enDesc: 'Soft duotone journal · Isle / Pause / Ember / Glow',
+    tabs: {
+      home: { zh: '安屿', en: 'Isle' },
+      sos: { zh: '止念', en: 'Pause' },
+      burn: { zh: '焚信', en: 'Ember' },
+      archive: { zh: '拾光', en: 'Glow' }
+    }
+  },
+  {
+    id: 'editorial',
+    zhName: '版 5 · 法式画报纯排版',
+    enName: '5 · Editorial Type',
+    zhDesc: '无图标纯衬线字标 · 序章/冷静/私语/画册',
+    enDesc: 'Pure serif typography · Day / Calm / Note / Issue',
+    tabs: {
+      home: { zh: '序章', en: 'Day' },
+      sos: { zh: '冷静', en: 'Calm' },
+      burn: { zh: '私语', en: 'Note' },
+      archive: { zh: '画册', en: 'Issue' }
+    }
+  }
+];
+
+export function getNavVariantById(navId) {
+  return NAV_VARIANTS.find((item) => item.id === navId) || NAV_VARIANTS[0];
+}
+

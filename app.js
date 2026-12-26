@@ -17,6 +17,7 @@ import {
   recordMoodCheckin,
   switchLanguage,
   setTheme,
+  setNavStyle,
   resetAllData,
   parseLocalDateTimeString,
   detectCrisisRisk,
@@ -24,7 +25,7 @@ import {
   importBackupPayload,
   generateShareCopy
 } from './core/nocnt-engine.js';
-import { THEMES, getThemeById } from './core/themes.js';
+import { THEMES, getThemeById, NAV_VARIANTS, getNavVariantById } from './core/themes.js';
 import { POSTER_STYLES, renderPosterToCanvas } from './core/poster-renderer.js';
 
 const STORAGE_KEY = 'nocnt_still_light_state_v1';
@@ -32,9 +33,10 @@ const STORAGE_KEY = 'nocnt_still_light_state_v1';
 // 中英双语文案字典（严格零 em-dash）
 const I18N = {
   zh: {
-    themeBtnLabel: '6套版本',
-    themeGalleryTitle: '选择氛围版本（共 6 套）',
-    themeGallerySub: '切换版本会同步更换全站配色、主屏动态图腾、治愈语录与 3:4 战报海报画风，记录完整保留。',
+    themeBtnLabel: '版本与菜单',
+    themeGalleryTitle: '外观与底部菜单版本',
+    navGroupTitle: '底部 4 菜单版本（5 选 1 实时对比）',
+    themeGroupTitle: '氛围配色与主屏图腾（共 6 套）',
     dayUnit: '天',
     metricSober: '累计清醒天数',
     metricLurk: '偷看日·不清零',
@@ -114,9 +116,10 @@ const I18N = {
     resetAllSheetDesc: '此操作会清空本机的断联计时、偷看天数、历史归档与焚毁次数，并从此刻重新记为第 0 天（保留当前主题风格）。建议先导出 JSON 备份。'
   },
   en: {
-    themeBtnLabel: '6 Themes',
-    themeGalleryTitle: 'Choose an Atmosphere (6 Editions)',
-    themeGallerySub: 'Switching updates palette, live emblem, copy tone, and 3:4 milestone poster while keeping all logs intact.',
+    themeBtnLabel: 'Style & Bar',
+    themeGalleryTitle: 'Themes & Bottom Navigation',
+    navGroupTitle: 'Bottom 4-Tab Bar Editions (5 Styles)',
+    themeGroupTitle: 'Atmosphere Themes & Emblems (6 Editions)',
     dayUnit: 'days',
     metricSober: 'Total sober days',
     metricLurk: 'Lurk days (no reset)',
@@ -237,6 +240,7 @@ const els = {
   closeCrisisBtn: document.getElementById('closeCrisisBtn'),
 
   mainViewport: document.querySelector('.main-viewport'),
+  mainTabbar: document.getElementById('mainTabbar'),
   panels: document.querySelectorAll('.tab-panel'),
   tabButtons: document.querySelectorAll('.tab-item'),
 
@@ -313,6 +317,7 @@ const els = {
 
   themeModalBackdrop: document.getElementById('themeModalBackdrop'),
   closeThemeModalBtn: document.getElementById('closeThemeModalBtn'),
+  navStyleList: document.getElementById('navStyleList'),
   themeGrid: document.getElementById('themeGrid'),
 
   posterModalBackdrop: document.getElementById('posterModalBackdrop'),
@@ -349,8 +354,22 @@ function getRequestedUrlTheme() {
   return null;
 }
 
+function getRequestedUrlNav() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const candidate = params.get('nav');
+    if (candidate && NAV_VARIANTS.some((nv) => nv.id === candidate)) {
+      return candidate;
+    }
+  } catch {
+    // 忽略 URL 解析异常
+  }
+  return null;
+}
+
 function loadState() {
   const urlTheme = getRequestedUrlTheme();
+  const urlNav = getRequestedUrlNav();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -358,9 +377,10 @@ function loadState() {
       if (parsed && Number.isFinite(parsed.currentStreakStartMs)) {
         const merged = {
           ...parsed,
-          themeId: urlTheme || parsed.themeId || 'midnight'
+          themeId: urlTheme || parsed.themeId || 'midnight',
+          navStyle: urlNav || parsed.navStyle || 'pill'
         };
-        if (urlTheme && parsed.themeId !== urlTheme) {
+        if ((urlTheme && parsed.themeId !== urlTheme) || (urlNav && parsed.navStyle !== urlNav)) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
         }
         return merged;
@@ -372,7 +392,8 @@ function loadState() {
   const initial = createInitialState({
     nowMs: Date.now(),
     lang: 'zh',
-    themeId: urlTheme || 'midnight'
+    themeId: urlTheme || 'midnight',
+    navStyle: urlNav || 'pill'
   });
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
@@ -662,11 +683,110 @@ function renderHomeMetrics(metrics) {
   }
 }
 
+// 5 套底部菜单专属定制 SVG 图标库（全静态内置，零外部请求）
+const NAV_ICONS = {
+  pill: {
+    home: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.14"/><path d="M14.8 5.4A7.4 7.4 0 1 0 18.6 15a6.2 6.2 0 0 1-3.8-9.6Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/></svg>',
+    sos: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.5"/></svg>',
+    burn: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M12.3 3.6c.5 3.1-2.1 4.7-2.1 7.4a3.3 3.3 0 0 0 6.3 1.2c1.3 1.4 1.8 3.2 1.1 4.9A6 6 0 0 1 6.2 15c0-4.2 3.2-6.1 6.1-11.4Z" fill="currentColor" fill-opacity="0.15" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><circle cx="12" cy="8.5" r="3.4" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 19.2c.9-3.2 3.4-4.9 6.5-4.9s5.6 1.7 6.5 4.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+  },
+  bar: {
+    home: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.5l3 1.8"/></svg>',
+    sos: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4.5 12c2-3.5 5-5.2 7.5-5.2s5.5 1.7 7.5 5.2c-2 3.5-5 5.2-7.5 5.2S6.5 15.5 4.5 12Z"/><circle cx="12" cy="12" r="2.2"/></svg>',
+    burn: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2.4"/><path d="m5.5 7.5 6.5 5 6.5-5"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5 9.5 13l3.2 2.8L19 8.5"/><path d="M15.2 8.5H19v3.8"/></svg>'
+  },
+  sos: {
+    home: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2 14.2 9l5.2.6-3.9 3.5 1 5.1L12 15.6 7.5 18.2l1-5.1-3.9-3.5L9.8 9 12 4.2Z"/></svg>',
+    sos: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8 18.5 6.8v5c0 4.2-2.7 7.2-6.5 8.6-3.8-1.4-6.5-4.4-6.5-8.6v-5L12 3.8Z"/><path d="M12 8.8v3.6"/><circle cx="12" cy="15.3" r="0.8" fill="currentColor"/></svg>',
+    burn: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 3.4c.5 3.2-2.2 4.8-2.2 7.6a3.4 3.4 0 0 0 6.5 1.3c1.3 1.4 1.8 3.2 1.1 5A6.2 6.2 0 0 1 6 15.2c0-4.4 3.4-6.4 6.4-11.8Z"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="4" width="15" height="16" rx="2.4"/><path d="M8.5 9.5h7"/><path d="M8.5 14h4.5"/></svg>'
+  },
+  duotone: {
+    home: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M4.5 17.5c2.2-2.8 4.8-4.2 7.5-4.2s5.3 1.4 7.5 4.2H4.5Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="15.5" cy="8.2" r="2.6" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5"/></svg>',
+    sos: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M12 19.2s-6.8-4.3-6.8-9.2a4 4 0 0 1 6.8-2.8A4 4 0 0 1 18.8 10c0 4.9-6.8 9.2-6.8 9.2Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+    burn: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><rect x="4.5" y="5.5" width="15" height="13" rx="3" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.5"/><path d="m6 7.5 6 4.8 6-4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M12 3.8 14 9.8l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+  }
+};
+
 /**
- * 渲染 6 套主题版本画廊抽屉
+ * 按当前底部菜单版本渲染底部 4 Tab 栏体样式、定制图标与文案
+ */
+function renderTabbar() {
+  const variant = getNavVariantById(state.navStyle);
+  const isEn = state.lang === 'en';
+  if (els.mainTabbar) {
+    els.mainTabbar.setAttribute('data-nav', variant.id);
+  }
+  const iconPack = NAV_ICONS[variant.id] || NAV_ICONS.pill;
+
+  els.tabButtons.forEach((btn) => {
+    const tabKey = btn.getAttribute('data-tab');
+    const icoEl = btn.querySelector('.tab-ico');
+    const labelEl = btn.querySelector('.tab-label');
+    if (labelEl && variant.tabs[tabKey]) {
+      labelEl.textContent = isEn ? variant.tabs[tabKey].en : variant.tabs[tabKey].zh;
+    }
+    if (icoEl) {
+      icoEl.innerHTML = variant.id === 'editorial' ? '' : (iconPack[tabKey] || '');
+    }
+  });
+}
+
+/**
+ * 渲染底部 5 版菜单选择器 + 6 套主题版本画廊抽屉
  */
 function renderThemeGallery() {
   const isEn = state.lang === 'en';
+
+  // 1. 底部 4 菜单 5 版实时选择器
+  if (els.navStyleList) {
+    els.navStyleList.textContent = '';
+    for (const nv of NAV_VARIANTS) {
+      const checked = (state.navStyle || 'pill') === nv.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'nav-style-option';
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('data-nav-id', nv.id);
+      btn.setAttribute('aria-checked', String(checked));
+
+      const textWrap = document.createElement('span');
+      const titleEl = document.createElement('span');
+      titleEl.className = 'nav-style-title';
+      titleEl.textContent = isEn ? nv.enName : nv.zhName;
+      const descEl = document.createElement('span');
+      descEl.className = 'nav-style-desc';
+      descEl.textContent = isEn ? nv.enDesc : nv.zhDesc;
+      textWrap.append(titleEl, descEl);
+
+      const mark = document.createElement('span');
+      mark.className = 'nav-style-active-mark';
+      mark.textContent = checked ? (isEn ? 'Active' : '当前') : '';
+
+      btn.append(textWrap, mark);
+      btn.addEventListener('click', () => {
+        const updated = setNavStyle(state, nv.id, Date.now());
+        persistState(updated);
+        try {
+          const nextUrl = new URL(window.location.href);
+          nextUrl.searchParams.set('nav', nv.id);
+          window.history.replaceState(null, '', nextUrl.toString());
+        } catch {
+          // 忽略受限环境 history 异常
+        }
+        renderTabbar();
+        renderThemeGallery();
+        els.themeModalBackdrop.hidden = true;
+        showToast(isEn ? `Bottom bar: ${nv.enName}` : `底部菜单已切为「${nv.zhName}」`);
+      });
+      els.navStyleList.appendChild(btn);
+    }
+  }
+
+  // 2. 6 套高定氛围配色与图腾
   els.themeGrid.textContent = '';
 
   for (const theme of THEMES) {
@@ -995,6 +1115,7 @@ function renderArchive(metrics) {
  */
 function renderAll() {
   applyTranslations();
+  renderTabbar();
   const metrics = computeMetrics(state, Date.now());
   renderHomeMetrics(metrics);
   renderMoodControl(metrics);
