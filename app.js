@@ -496,11 +496,11 @@ function selectPaywallPlan(planId, withToast = false) {
     if (isEn) {
       els.selectedPlanGuide.textContent = is30d
         ? 'Selected: 30-Day Healing Pass (¥9.9) · Copy the note below to request a WG-30D code, then paste it underneath.'
-        : 'Selected: Lifetime Unlock (¥19.9) · Copy the note below to request a WG-PRO code, then paste it underneath.';
+        : 'Selected: Lifetime Unlock (¥29.9) · Copy the note below to request a WG-PRO code, then paste it underneath.';
     } else {
       els.selectedPlanGuide.textContent = is30d
         ? '已选「30 天治愈卡 ¥9.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-30D 激活码，再粘贴到下面 1 秒解锁。'
-        : '已选「永久买断版 ¥19.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-PRO 激活码，再粘贴到下面 1 秒解锁。';
+        : '已选「永久买断版 ¥29.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-PRO 激活码，再粘贴到下面 1 秒解锁。';
     }
   }
 
@@ -514,7 +514,7 @@ function selectPaywallPlan(planId, withToast = false) {
     showToast(
       is30d
         ? (isEn ? 'Selected 30-Day Healing Pass (¥9.9).' : '已切换为「30 天治愈卡 ¥9.9」')
-        : (isEn ? 'Selected Lifetime Unlock (¥19.9).' : '已切换为「永久买断版 ¥19.9」')
+        : (isEn ? 'Selected Lifetime Unlock (¥29.9).' : '已切换为「永久买断版 ¥29.9」')
     );
   }
 }
@@ -1636,8 +1636,8 @@ function bindEvents() {
     const isEn = state.lang === 'en';
     const is30d = selectedPaywallPlan === '30d';
     const text = isEn
-      ? (is30d ? 'Still Light · 30-Day Healing Pass (¥9.9) Activation Code Request' : 'Still Light · Lifetime Unlock (¥19.9) Activation Code Request')
-      : (is30d ? '微光 · 30 天治愈卡（¥9.9）获取激活码' : '微光 · 永久买断版（¥19.9）获取激活码');
+      ? (is30d ? 'Still Light · 30-Day Healing Pass (¥9.9) Activation Code Request' : 'Still Light · Lifetime Unlock (¥29.9) Activation Code Request')
+      : (is30d ? '微光 · 30 天治愈卡（¥9.9）获取激活码' : '微光 · 永久买断版（¥29.9）获取激活码');
 
     let copied = false;
     try {
