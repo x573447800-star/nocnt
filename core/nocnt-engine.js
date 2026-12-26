@@ -1,7 +1,7 @@
 // 微光 nocnt · 纯 JS 核心状态引擎（零 DOM / 零浏览器依赖，可直接被原生微信小程序零改动复用）
 // 架构原则：所有计算基于严格 UTC epoch 毫秒时间戳，杜绝跨时区或跨午夜漂移。
 
-export const ENGINE_VERSION = '2.2.2';
+export const ENGINE_VERSION = '2.3.0';
 export const STORAGE_SCHEMA_VERSION = 1;
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60 * 1000;
@@ -764,12 +764,13 @@ export function importBackupPayload(rawJson, nowMs = Date.now()) {
         )
       }
     : null;
-  const safeLicense = incoming.license && (incoming.license.plan === 'lifetime' || incoming.license.plan === '30d') && typeof incoming.license.codeId === 'string'
+  const validPlans = new Set(['30d', '90d', '365d', 'lifetime']);
+  const safeLicense = incoming.license && validPlans.has(incoming.license.plan) && typeof incoming.license.codeId === 'string'
     ? {
         plan: incoming.license.plan,
         codeId: sanitizeText(incoming.license.codeId, 40),
         activatedAtMs: Number.isFinite(Number(incoming.license.activatedAtMs)) ? Math.floor(Number(incoming.license.activatedAtMs)) : safeNow,
-        expiresAtMs: incoming.license.plan === '30d' && Number.isFinite(Number(incoming.license.expiresAtMs))
+        expiresAtMs: incoming.license.plan !== 'lifetime' && Number.isFinite(Number(incoming.license.expiresAtMs))
           ? Math.floor(Number(incoming.license.expiresAtMs))
           : null
       }

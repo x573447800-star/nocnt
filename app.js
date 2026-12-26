@@ -131,10 +131,12 @@ const I18N = {
     perkNav: '解锁全部 5 套竞品对标底部 4 菜单样式自由混搭',
     perkPoster: '无限导出 1080×1440 高清脱敏 3:4 小红书战报海报',
     perkTools: '不限次数未寄焚毁信箱 + 一键防窥屏 25:00 专注番茄钟',
-    plan30Name: '30 天治愈卡',
-    plan30Desc: '稳稳熬过 30 天戒断重塑期',
-    planProName: '永久买断版',
-    planProDesc: '一次解锁，后续新主题免费享',
+    plan30Name: '月卡',
+    plan30Desc: '30 天治愈期',
+    plan90Name: '季卡',
+    plan90Desc: '90 天满月脱敏',
+    plan365Name: '年卡',
+    plan365Desc: '365 天完整四季',
     copyOrderBtn: '复制当前套餐获取口令',
     activateLabel: '已有小红书 / 微信获取的激活码',
     pasteBtn: '粘贴',
@@ -228,10 +230,12 @@ const I18N = {
     perkNav: 'All 5 curated bottom navigation bar editions',
     perkPoster: 'Unlimited HD 1080×1440 3:4 privacy-safe posters',
     perkTools: 'Unlimited burn-after-writing + 1-tap focus camouflage',
-    plan30Name: '30-Day Healing Pass',
-    plan30Desc: 'Carry you cleanly past the 30-day mark',
-    planProName: 'Lifetime Unlock',
-    planProDesc: 'Pay once, keep every future edition',
+    plan30Name: 'Monthly',
+    plan30Desc: '30-day healing',
+    plan90Name: 'Quarterly',
+    plan90Desc: '90-day full reset',
+    plan365Name: 'Annual',
+    plan365Desc: '365-day full year',
     copyOrderBtn: 'Copy request note for selected plan',
     activateLabel: 'Have an activation code',
     pasteBtn: 'Paste',
@@ -243,7 +247,7 @@ const I18N = {
 let state = null;
 let activeTab = 'home';
 let activePosterStyle = 'moonlight';
-let selectedPaywallPlan = 'lifetime';
+let selectedPaywallPlan = '90d';
 let activeRedFlagIndex = 0;
 let burnDrafts = [];
 let toastTimer = null;
@@ -376,7 +380,8 @@ const els = {
   paywallSubtitle: document.getElementById('paywallSubtitle'),
   closePaywallBtn: document.getElementById('closePaywallBtn'),
   planCard30d: document.getElementById('planCard30d'),
-  planCardLifetime: document.getElementById('planCardLifetime'),
+  planCard90d: document.getElementById('planCard90d'),
+  planCard365d: document.getElementById('planCard365d'),
   selectedPlanGuide: document.getElementById('selectedPlanGuide'),
   copyOrderInquiryBtn: document.getElementById('copyOrderInquiryBtn'),
   activateCodeForm: document.getElementById('activateCodeForm'),
@@ -475,14 +480,39 @@ function getTodayBurnCount(nowMs = Date.now()) {
   return history.filter((item) => formatDateKey(item.at) === todayKey).length;
 }
 
+const PAYWALL_PLAN_INFO = {
+  '30d': {
+    zhLabel: '月卡 30 天 ¥9.9',
+    enLabel: 'Monthly 30-Day Pass (¥9.9)',
+    prefix: 'WG-30D',
+    zhOrder: '微光 · 月卡 30 天（¥9.9）获取激活码',
+    enOrder: 'Still Light · Monthly 30-Day Pass (¥9.9) Activation Code Request'
+  },
+  '90d': {
+    zhLabel: '季卡 90 天 ¥29.9',
+    enLabel: 'Quarterly 90-Day Pass (¥29.9)',
+    prefix: 'WG-90D',
+    zhOrder: '微光 · 季卡 90 天（¥29.9）获取激活码',
+    enOrder: 'Still Light · Quarterly 90-Day Pass (¥29.9) Activation Code Request'
+  },
+  '365d': {
+    zhLabel: '年卡 365 天 ¥69.9',
+    enLabel: 'Annual 365-Day Pass (¥69.9)',
+    prefix: 'WG-365D',
+    zhOrder: '微光 · 年卡 365 天（¥69.9）获取激活码',
+    enOrder: 'Still Light · Annual 365-Day Pass (¥69.9) Activation Code Request'
+  }
+};
+
 function selectPaywallPlan(planId, withToast = false) {
-  selectedPaywallPlan = planId === '30d' ? '30d' : 'lifetime';
+  selectedPaywallPlan = PAYWALL_PLAN_INFO[planId] ? planId : '90d';
   const isEn = state.lang === 'en';
-  const is30d = selectedPaywallPlan === '30d';
+  const meta = PAYWALL_PLAN_INFO[selectedPaywallPlan];
 
   const cards = [
-    { el: els.planCard30d, active: is30d },
-    { el: els.planCardLifetime, active: !is30d }
+    { el: els.planCard30d, active: selectedPaywallPlan === '30d' },
+    { el: els.planCard90d, active: selectedPaywallPlan === '90d' },
+    { el: els.planCard365d, active: selectedPaywallPlan === '365d' }
   ];
   for (const item of cards) {
     if (!item.el) continue;
@@ -493,30 +523,27 @@ function selectPaywallPlan(planId, withToast = false) {
   }
 
   if (els.selectedPlanGuide) {
-    if (isEn) {
-      els.selectedPlanGuide.textContent = is30d
-        ? 'Selected: 30-Day Healing Pass (¥9.9) · Copy the note below to request a WG-30D code, then paste it underneath.'
-        : 'Selected: Lifetime Unlock (¥29.9) · Copy the note below to request a WG-PRO code, then paste it underneath.';
-    } else {
-      els.selectedPlanGuide.textContent = is30d
-        ? '已选「30 天治愈卡 ¥9.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-30D 激活码，再粘贴到下面 1 秒解锁。'
-        : '已选「永久买断版 ¥29.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-PRO 激活码，再粘贴到下面 1 秒解锁。';
-    }
+    els.selectedPlanGuide.textContent = isEn
+      ? `Selected: ${meta.enLabel} · Zero auto-renewals. Copy the note below to get your ${meta.prefix} code, then paste it underneath.`
+      : `已选「${meta.zhLabel}」· 零自动续费。点击下方复制获取口令，在小红书店铺或私信领取 ${meta.prefix} 激活码后粘贴解锁。`;
   }
 
   if (els.activationCodeInput) {
-    els.activationCodeInput.placeholder = is30d
-      ? (isEn ? 'Paste WG-30D-... activation code' : '粘贴 WG-30D-... 30 天治愈卡激活码')
-      : (isEn ? 'Paste WG-PRO-... activation code' : '粘贴 WG-PRO-... 永久买断激活码');
+    els.activationCodeInput.placeholder = isEn
+      ? `Paste ${meta.prefix}-... activation code`
+      : `粘贴 ${meta.prefix}-... 激活码`;
   }
 
   if (withToast) {
-    showToast(
-      is30d
-        ? (isEn ? 'Selected 30-Day Healing Pass (¥9.9).' : '已切换为「30 天治愈卡 ¥9.9」')
-        : (isEn ? 'Selected Lifetime Unlock (¥29.9).' : '已切换为「永久买断版 ¥29.9」')
-    );
+    showToast(isEn ? `Selected ${meta.enLabel}.` : `已切换为「${meta.zhLabel}」`);
   }
+}
+
+function getActivePlanLabel(entitlement, isEn) {
+  if (entitlement.plan === '365d') return isEn ? 'Annual Pass' : '年卡 365 天';
+  if (entitlement.plan === '90d') return isEn ? 'Quarterly Pass' : '季卡 90 天';
+  if (entitlement.plan === '30d') return isEn ? 'Monthly Pass' : '月卡 30 天';
+  return isEn ? 'Pro Pass' : '微光会员';
 }
 
 function openPaywall(reason = null) {
@@ -540,9 +567,12 @@ function openPaywall(reason = null) {
   if (reason && (isEn ? reasonMapEn[reason] : reasonMapZh[reason])) {
     els.paywallTitle.textContent = isEn ? reasonMapEn[reason] : reasonMapZh[reason];
   } else if (ent.status === 'pro_lifetime') {
-    els.paywallTitle.textContent = isEn ? 'Lifetime Pro Active' : '微光永久版已激活';
-  } else if (ent.status === 'pro_30d') {
-    els.paywallTitle.textContent = isEn ? `30-Day Pass Active (${ent.daysRemaining}d left)` : `30 天治愈卡生效中（还剩 ${ent.daysRemaining} 天）`;
+    els.paywallTitle.textContent = isEn ? 'Pro Active' : '微光会员已激活';
+  } else if (ent.status.startsWith('pro_')) {
+    const planLabel = getActivePlanLabel(ent, isEn);
+    els.paywallTitle.textContent = isEn
+      ? `${planLabel} Active (${ent.daysRemaining}d left)`
+      : `${planLabel}生效中（还剩 ${ent.daysRemaining} 天）`;
   } else if (ent.isTrial) {
     els.paywallTitle.textContent = isEn
       ? `7-Day Free Trial · ${ent.daysRemaining} Days Left`
@@ -573,15 +603,16 @@ function renderTrialStatus(entitlement) {
       ? `Activated cleanly on this device (${entitlement.codeId}). Every theme, bottom bar, and HD poster is yours permanently.`
       : `本机已永久解锁全部 6 套主题、5 套底栏与高清海报（凭证 ${entitlement.codeId}）。`;
     els.archivePaywallBtn.textContent = isEn ? 'View perks' : '查看权益';
-  } else if (entitlement.status === 'pro_30d') {
+  } else if (entitlement.status.startsWith('pro_')) {
+    const planLabel = getActivePlanLabel(entitlement, isEn);
     els.trialBanner.hidden = true;
     els.membershipTitle.textContent = isEn
-      ? `30-Day Healing Pass · ${entitlement.daysRemaining}d left`
-      : `30 天治愈卡生效中 · 还剩 ${entitlement.daysRemaining} 天`;
+      ? `${planLabel} · ${entitlement.daysRemaining}d left`
+      : `${planLabel}生效中 · 还剩 ${entitlement.daysRemaining} 天`;
     els.membershipSub.textContent = isEn
-      ? `License ${entitlement.codeId} active. All Pro themes and HD posters are open.`
-      : `已激活凭证 ${entitlement.codeId}，全部高定主题与高清海报均已开放。`;
-    els.archivePaywallBtn.textContent = isEn ? 'Upgrade / Redeem' : '续期或升级永久';
+      ? `License ${entitlement.codeId} active. All 6 themes, 5 bottom bars, and HD posters are open.`
+      : `已激活凭证 ${entitlement.codeId}，全部 6 套主题、5 套底栏与高清海报均已开放（续费自动顺延天数）。`;
+    els.archivePaywallBtn.textContent = isEn ? 'Renew / Extend' : '续期叠加天数';
   } else if (entitlement.isTrial) {
     els.trialBanner.hidden = false;
     els.trialBannerText.textContent = isEn
@@ -1630,14 +1661,13 @@ function bindEvents() {
   });
 
   els.planCard30d.addEventListener('click', () => selectPaywallPlan('30d', true));
-  els.planCardLifetime.addEventListener('click', () => selectPaywallPlan('lifetime', true));
+  els.planCard90d.addEventListener('click', () => selectPaywallPlan('90d', true));
+  els.planCard365d.addEventListener('click', () => selectPaywallPlan('365d', true));
 
   els.copyOrderInquiryBtn.addEventListener('click', async () => {
     const isEn = state.lang === 'en';
-    const is30d = selectedPaywallPlan === '30d';
-    const text = isEn
-      ? (is30d ? 'Still Light · 30-Day Healing Pass (¥9.9) Activation Code Request' : 'Still Light · Lifetime Unlock (¥29.9) Activation Code Request')
-      : (is30d ? '微光 · 30 天治愈卡（¥9.9）获取激活码' : '微光 · 永久买断版（¥29.9）获取激活码');
+    const meta = PAYWALL_PLAN_INFO[selectedPaywallPlan] || PAYWALL_PLAN_INFO['90d'];
+    const text = isEn ? meta.enOrder : meta.zhOrder;
 
     let copied = false;
     try {
@@ -1700,7 +1730,7 @@ function bindEvents() {
         els.activateErrorText.hidden = false;
         return;
       }
-      const license = buildLicenseRecord(verified, Date.now());
+      const license = buildLicenseRecord(verified, Date.now(), state.license);
       persistState({
         ...state,
         license,
@@ -1709,10 +1739,12 @@ function bindEvents() {
       els.activationCodeInput.value = '';
       closePaywall();
       renderAll();
+      const labelZh = { '30d': '月卡（30 天）', '90d': '季卡（90 天）', '365d': '年卡（365 天）', lifetime: '微光会员' }[license.plan] || '微光会员';
+      const labelEn = { '30d': 'Monthly 30-Day Pass', '90d': 'Quarterly 90-Day Pass', '365d': 'Annual 365-Day Pass', lifetime: 'Pro Pass' }[license.plan] || 'Pro Pass';
       showToast(
-        license.plan === 'lifetime'
-          ? (state.lang === 'en' ? 'Lifetime Pro unlocked! Thank you.' : '激活成功！微光永久版已解锁，感谢支持。')
-          : (state.lang === 'en' ? '30-Day Healing Pass unlocked!' : '激活成功！30 天治愈卡已生效。')
+        state.lang === 'en'
+          ? `${labelEn} unlocked! Thank you.`
+          : `激活成功！微光${labelZh}已生效，感谢支持。`
       );
     } finally {
       els.activateSubmitBtn.disabled = false;
