@@ -134,9 +134,9 @@ const I18N = {
     plan30Name: '月卡',
     plan30Desc: '30 天治愈期',
     plan90Name: '季卡',
-    plan90Desc: '90 天满月脱敏',
+    plan90Desc: '90 天 · 省¥8.8',
     plan365Name: '年卡',
-    plan365Desc: '365 天完整四季',
+    plan365Desc: '全年爱自己陪伴',
     copyOrderBtn: '复制当前套餐获取口令',
     activateLabel: '已有小红书 / 微信获取的激活码',
     pasteBtn: '粘贴',
@@ -233,9 +233,9 @@ const I18N = {
     plan30Name: 'Monthly',
     plan30Desc: '30-day healing',
     plan90Name: 'Quarterly',
-    plan90Desc: '90-day full reset',
+    plan90Desc: '90d · Save ¥8.8',
     plan365Name: 'Annual',
-    plan365Desc: '365-day full year',
+    plan365Desc: 'Full-year self-care',
     copyOrderBtn: 'Copy request note for selected plan',
     activateLabel: 'Have an activation code',
     pasteBtn: 'Paste',
@@ -482,21 +482,21 @@ function getTodayBurnCount(nowMs = Date.now()) {
 
 const PAYWALL_PLAN_INFO = {
   '30d': {
-    zhLabel: '月卡 30 天 ¥9.9',
-    enLabel: 'Monthly 30-Day Pass (¥9.9)',
+    zhLabel: '月卡 30 天 ¥12.9',
+    enLabel: 'Monthly 30-Day Pass (¥12.9)',
     prefix: 'WG-30D',
-    zhOrder: '微光 · 月卡 30 天（¥9.9）获取激活码',
-    enOrder: 'Still Light · Monthly 30-Day Pass (¥9.9) Activation Code Request'
+    zhOrder: '微光 · 月卡 30 天（¥12.9）获取激活码',
+    enOrder: 'Still Light · Monthly 30-Day Pass (¥12.9) Activation Code Request'
   },
   '90d': {
-    zhLabel: '季卡 90 天 ¥29.9',
+    zhLabel: '季卡 90 天 ¥29.9（立省 ¥8.8）',
     enLabel: 'Quarterly 90-Day Pass (¥29.9)',
     prefix: 'WG-90D',
     zhOrder: '微光 · 季卡 90 天（¥29.9）获取激活码',
     enOrder: 'Still Light · Quarterly 90-Day Pass (¥29.9) Activation Code Request'
   },
   '365d': {
-    zhLabel: '年卡 365 天 ¥69.9',
+    zhLabel: '年卡 365 天 ¥69.9（全年爱自己陪伴）',
     enLabel: 'Annual 365-Day Pass (¥69.9)',
     prefix: 'WG-365D',
     zhOrder: '微光 · 年卡 365 天（¥69.9）获取激活码',

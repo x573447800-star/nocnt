@@ -1,5 +1,5 @@
 // 微光 · 7 天免费反向试用（Reverse Trial）+ 单调时钟防回拨 + ECDSA P-256 离线验签引擎
-// 套餐结构：月卡（30 天 ¥9.9）/ 季卡（90 天 ¥29.9）/ 年卡（365 天 ¥69.9），零 DOM 依赖。
+// 套餐结构：月卡（30 天 ¥12.9）/ 季卡（90 天 ¥29.9）/ 年卡（365 天 ¥69.9），零 DOM 依赖。
 // 安全原则：此处仅包含公开验签公钥（SPKI），签名私钥永久隔离在本机 ~/.config/nocnt-license/。
 
 export const TRIAL_DAYS = 7;
@@ -11,7 +11,7 @@ export const PLAN_90D_DURATION_MS = 90 * MS_PER_DAY;
 export const PLAN_365D_DURATION_MS = 365 * MS_PER_DAY;
 
 export const PLAN_CATALOG = {
-  '30d': { id: '30d', prefix: '30D', durationMs: PLAN_30D_DURATION_MS, price: '¥9.9', zhName: '月卡 · 30 天', enName: 'Monthly · 30d' },
+  '30d': { id: '30d', prefix: '30D', durationMs: PLAN_30D_DURATION_MS, price: '¥12.9', zhName: '月卡 · 30 天', enName: 'Monthly · 30d' },
   '90d': { id: '90d', prefix: '90D', durationMs: PLAN_90D_DURATION_MS, price: '¥29.9', zhName: '季卡 · 90 天', enName: 'Quarterly · 90d' },
   '365d': { id: '365d', prefix: '365D', durationMs: PLAN_365D_DURATION_MS, price: '¥69.9', zhName: '年卡 · 365 天', enName: 'Annual · 365d' }
 };

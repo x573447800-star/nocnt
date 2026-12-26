@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-title" content="微光">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>微光 · 深夜断联与冲动熔断</title>
-  <link rel="manifest" href="./manifest.json?v=2.3.0">
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.3.0">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.3.0">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.3.0">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.3.0">
-  <link rel="stylesheet" href="./styles.css?v=2.3.0">
+  <link rel="manifest" href="./manifest.json?v=2.3.1">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.3.1">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.3.1">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.3.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.3.1">
+  <link rel="stylesheet" href="./styles.css?v=2.3.1">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -311,7 +311,7 @@
 
       <!-- 全局页面底部版本信息与防缓存更新入口 -->
       <footer class="app-footer">
-        <span id="appVersionText">微光 · v2.3.0</span>
+        <span id="appVersionText">微光 · v2.3.1</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
       </footer>
@@ -451,7 +451,7 @@
             <span class="plan-name" data-i18n="plan30Name">月卡</span>
             <span class="plan-picked-mark" aria-hidden="true"></span>
           </span>
-          <span class="plan-price">¥9.9</span>
+          <span class="plan-price">¥12.9</span>
           <span class="plan-desc" data-i18n="plan30Desc">30 天治愈期</span>
         </button>
         <button id="planCard90d" class="plan-card is-selected" type="button" role="radio" aria-checked="true" data-plan="90d">
@@ -460,7 +460,7 @@
             <span class="plan-picked-mark" aria-hidden="true">已选</span>
           </span>
           <span class="plan-price">¥29.9</span>
-          <span class="plan-desc" data-i18n="plan90Desc">90 天满月脱敏</span>
+          <span class="plan-desc" data-i18n="plan90Desc">90 天 · 省¥8.8</span>
         </button>
         <button id="planCard365d" class="plan-card" type="button" role="radio" aria-checked="false" data-plan="365d">
           <span class="plan-head-row">
@@ -468,7 +468,7 @@
             <span class="plan-picked-mark" aria-hidden="true"></span>
           </span>
           <span class="plan-price">¥69.9</span>
-          <span class="plan-desc" data-i18n="plan365Desc">365 天完整四季</span>
+          <span class="plan-desc" data-i18n="plan365Desc">全年爱自己陪伴</span>
         </button>
       </div>
 
@@ -494,6 +494,6 @@
   <!-- 轻提示 Toast（高于所有弹层与伪装壳） -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js?v=2.3.0"></script>
+  <script type="module" src="./app.js?v=2.3.1"></script>
 </body>
 </html>
