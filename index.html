@@ -8,12 +8,12 @@
   <meta name="apple-mobile-web-app-title" content="微光">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>微光 · 深夜断联与冲动熔断</title>
-  <link rel="manifest" href="./manifest.json?v=2.1.0">
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.1.0">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.1.0">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.1.0">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.1.0">
-  <link rel="stylesheet" href="./styles.css?v=2.1.0">
+  <link rel="manifest" href="./manifest.json?v=2.2.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.2.0">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.2.0">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.2.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.2.0">
+  <link rel="stylesheet" href="./styles.css?v=2.2.0">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -55,6 +55,12 @@
         </button>
       </div>
     </header>
+
+    <!-- 7 天反向免费试用礼遇横幅（已购 Pro 自动隐去保持纯净，零打扰） -->
+    <div id="trialBanner" class="trial-banner" hidden>
+      <span id="trialBannerText" class="trial-banner-text">7 天全功能免费试用 · 还剩 7 天</span>
+      <button id="openPaywallBtn" class="trial-banner-btn" type="button" data-i18n="trialAction">权益与激活</button>
+    </div>
 
     <!-- 心理危机安全护栏提示（仅在检测到极端高危词时静默展开） -->
     <aside id="crisisBanner" class="crisis-banner" role="alert" hidden>
@@ -229,10 +235,19 @@
         </form>
       </section>
 
-      <!-- ==================== TAB 4：档案（3:4 战报海报 + 历史征程 + 设置与重置） ==================== -->
+      <!-- ==================== TAB 4：档案（会员礼遇 + 3:4 战报海报 + 历史征程 + 设置与重置） ==================== -->
       <section id="panelArchive" class="tab-panel" data-panel="archive" hidden>
+        <!-- 试用与会员礼遇状态区 -->
+        <section class="section-block first-section membership-strip">
+          <div class="section-head">
+            <h2 id="membershipTitle">7 天全功能免费礼遇</h2>
+            <button id="archivePaywallBtn" class="text-link-btn strong-link" type="button" data-i18n="openUnlockBtn">输入激活码</button>
+          </div>
+          <p id="membershipSub" class="section-desc">无需绑卡、绝不自动扣费。第 8 天后基础断联计时与数据备份依然永久免费。</p>
+        </section>
+
         <!-- 3:4 脱敏战报海报工坊 -->
-        <section class="section-block first-section">
+        <section class="section-block">
           <div class="section-head">
             <h2 data-i18n="posterHeading">3:4 脱敏战报海报</h2>
             <span class="section-meta" data-i18n="posterPrivacyTag">自动隐藏姓名与私密内容</span>
@@ -296,7 +311,7 @@
 
       <!-- 全局页面底部版本信息与防缓存更新入口 -->
       <footer class="app-footer">
-        <span id="appVersionText">微光 · v2.1.0</span>
+        <span id="appVersionText">微光 · v2.2.0</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
       </footer>
@@ -414,9 +429,52 @@
     </div>
   </div>
 
+  <!-- 7 天免费试用与高定软付费墙抽屉（支持 ECDSA P-256 离线激活码 1 秒解锁） -->
+  <div id="paywallBackdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet paywall-sheet" role="dialog" aria-modal="true" aria-labelledby="paywallTitle">
+      <div class="sheet-head">
+        <h2 id="paywallTitle">留住这份温柔陪伴</h2>
+        <button id="closePaywallBtn" class="text-link-btn" type="button" data-i18n="closeBtn">关闭</button>
+      </div>
+      <p id="paywallSubtitle" class="section-desc">7 天全功能免费试用无需绑卡、绝无自动续费。基础断联天数计时与本地备份永久免费。</p>
+
+      <ul class="paywall-perks">
+        <li data-i18n="perkThemes">解锁全部 6 套小红书女性高定氛围皮肤与动态图腾</li>
+        <li data-i18n="perkNav">解锁全部 5 套竞品对标底部 4 菜单样式自由混搭</li>
+        <li data-i18n="perkPoster">无限导出 1080×1440 高清脱敏 3:4 小红书战报海报</li>
+        <li data-i18n="perkTools">不限次数未寄焚毁信箱 + 一键防窥屏 25:00 专注番茄钟</li>
+      </ul>
+
+      <div class="plan-compare" aria-label="方案说明">
+        <div class="plan-card">
+          <span class="plan-name" data-i18n="plan30Name">30 天治愈卡</span>
+          <span class="plan-price">¥9.9</span>
+          <span class="plan-desc" data-i18n="plan30Desc">稳稳熬过 30 天戒断重塑期</span>
+        </div>
+        <div class="plan-card plan-card-featured">
+          <span class="plan-name" data-i18n="planProName">永久买断版</span>
+          <span class="plan-price">¥19.9</span>
+          <span class="plan-desc" data-i18n="planProDesc">一次解锁，后续新主题免费享</span>
+        </div>
+      </div>
+
+      <form id="activateCodeForm" class="activate-form">
+        <label class="field-row">
+          <span data-i18n="activateLabel">已有小红书 / 微信获取的激活码</span>
+          <div class="activate-input-row">
+            <input id="activationCodeInput" type="text" autocomplete="off" spellcheck="false" placeholder="粘贴 WG-PRO-... 或 WG-30D-...">
+            <button id="pasteCodeBtn" type="button" class="btn-subtle-submit" data-i18n="pasteBtn">粘贴</button>
+          </div>
+        </label>
+        <p id="activateErrorText" class="activate-error" hidden></p>
+        <button id="activateSubmitBtn" type="submit" class="btn-primary-accent" data-i18n="activateSubmit">立即验签解锁</button>
+      </form>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast（高于所有弹层与伪装壳） -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js?v=2.1.0"></script>
+  <script type="module" src="./app.js?v=2.2.0"></script>
 </body>
 </html>

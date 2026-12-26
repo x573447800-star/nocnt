@@ -1,7 +1,7 @@
 // 微光 nocnt · 纯 JS 核心状态引擎（零 DOM / 零浏览器依赖，可直接被原生微信小程序零改动复用）
 // 架构原则：所有计算基于严格 UTC epoch 毫秒时间戳，杜绝跨时区或跨午夜漂移。
 
-export const ENGINE_VERSION = '2.1.0';
+export const ENGINE_VERSION = '2.2.0';
 export const STORAGE_SCHEMA_VERSION = 1;
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60 * 1000;
@@ -299,7 +299,9 @@ export function createInitialState({
   alias = '',
   startMs = null,
   themeId = 'midnight',
-  navStyle = 'pill'
+  navStyle = 'pill',
+  trial = null,
+  license = null
 } = {}) {
   const normalizedLang = lang === 'en' ? 'en' : 'zh';
   const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
@@ -308,12 +310,23 @@ export function createInitialState({
   const validNavs = new Set(['pill', 'bar', 'sos', 'duotone', 'editorial']);
   const safeTheme = validThemes.has(themeId) ? themeId : 'midnight';
   const safeNav = validNavs.has(navStyle) ? navStyle : 'pill';
+  const safeTrial = trial && Number.isFinite(trial.startedAtMs)
+    ? {
+        startedAtMs: Math.floor(trial.startedAtMs),
+        maxObservedMs: Math.max(Math.floor(trial.maxObservedMs || trial.startedAtMs), safeNow)
+      }
+    : {
+        startedAtMs: safeNow,
+        maxObservedMs: safeNow
+      };
 
   return {
     schemaVersion: STORAGE_SCHEMA_VERSION,
     lang: normalizedLang,
     themeId: safeTheme,
     navStyle: safeNav,
+    trial: safeTrial,
+    license: license || null,
     alias: sanitizeText(alias, 24),
     // 当前正在进行的断联起始毫秒时间戳
     currentStreakStartMs: safeStart,
@@ -685,7 +698,7 @@ export function setNavStyle(state, navStyle, nowMs = Date.now()) {
 }
 
 /**
- * 彻底清空全部历史、偷看与计数，保留语言、主题与底部菜单偏好并从此刻全新开始
+ * 彻底清空全部历史、偷看与计数，保留语言、主题、底部菜单、试用起始锚点与已购会员权益
  */
 export function resetAllData(state, nowMs = Date.now()) {
   const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
@@ -694,6 +707,8 @@ export function resetAllData(state, nowMs = Date.now()) {
     lang: state?.lang === 'en' ? 'en' : 'zh',
     themeId: state?.themeId || 'midnight',
     navStyle: state?.navStyle || 'pill',
+    trial: state?.trial || null,
+    license: state?.license || null,
     alias: '',
     startMs: safeNow
   });
@@ -740,11 +755,33 @@ export function importBackupPayload(rawJson, nowMs = Date.now()) {
     throw new Error('备份中的断联起始时间损坏');
   }
 
+  const safeTrial = incoming.trial && Number.isFinite(Number(incoming.trial.startedAtMs))
+    ? {
+        startedAtMs: Math.floor(Number(incoming.trial.startedAtMs)),
+        maxObservedMs: Math.max(
+          Math.floor(Number(incoming.trial.maxObservedMs || incoming.trial.startedAtMs)),
+          safeNow
+        )
+      }
+    : null;
+  const safeLicense = incoming.license && (incoming.license.plan === 'lifetime' || incoming.license.plan === '30d') && typeof incoming.license.codeId === 'string'
+    ? {
+        plan: incoming.license.plan,
+        codeId: sanitizeText(incoming.license.codeId, 40),
+        activatedAtMs: Number.isFinite(Number(incoming.license.activatedAtMs)) ? Math.floor(Number(incoming.license.activatedAtMs)) : safeNow,
+        expiresAtMs: incoming.license.plan === '30d' && Number.isFinite(Number(incoming.license.expiresAtMs))
+          ? Math.floor(Number(incoming.license.expiresAtMs))
+          : null
+      }
+    : null;
+
   const base = createInitialState({
     nowMs: safeNow,
     lang: incoming.lang === 'en' ? 'en' : 'zh',
     themeId: incoming.themeId || 'midnight',
     navStyle: incoming.navStyle || 'pill',
+    trial: safeTrial,
+    license: safeLicense,
     alias: incoming.alias || '',
     startMs: Math.min(startMs, safeNow)
   });

@@ -23,12 +23,23 @@ import {
   detectCrisisRisk,
   exportBackupPayload,
   importBackupPayload,
-  generateShareCopy
+  generateShareCopy,
+  formatDateKey
 } from './core/nocnt-engine.js';
 import { THEMES, getThemeById, NAV_VARIANTS, getNavVariantById } from './core/themes.js';
+import {
+  FREE_THEME_ID,
+  FREE_NAV_STYLE,
+  advanceTrialClock,
+  evaluateEntitlement,
+  checkFeatureAccess,
+  verifyActivationCode,
+  buildLicenseRecord
+} from './core/trial-engine.js';
 import { POSTER_STYLES, renderPosterToCanvas } from './core/poster-renderer.js';
 
 const STORAGE_KEY = 'nocnt_still_light_state_v1';
+const TRIAL_ANCHOR_KEY = 'nocnt_trial_anchor_v1';
 
 // 中英双语文案字典（严格零 em-dash）
 const I18N = {
@@ -113,7 +124,20 @@ const I18N = {
     relapseSheetTitle: '归档本段旅程并重新启程',
     relapseSheetDesc: '反复不代表前功尽弃。你已经守住的清醒天数会永久计入累计清醒总天数，不会归零消失。',
     resetAllSheetTitle: '清空全部记录并重新开始',
-    resetAllSheetDesc: '此操作会清空本机的断联计时、偷看天数、历史归档与焚毁次数，并从此刻重新记为第 0 天（保留当前主题风格）。建议先导出 JSON 备份。'
+    resetAllSheetDesc: '此操作会清空本机的断联计时、偷看天数、历史归档与焚毁次数，并从此刻重新记为第 0 天（保留当前主题风格）。建议先导出 JSON 备份。',
+    trialAction: '权益与激活',
+    openUnlockBtn: '输入激活码',
+    perkThemes: '解锁全部 6 套小红书女性高定氛围皮肤与动态图腾',
+    perkNav: '解锁全部 5 套竞品对标底部 4 菜单样式自由混搭',
+    perkPoster: '无限导出 1080×1440 高清脱敏 3:4 小红书战报海报',
+    perkTools: '不限次数未寄焚毁信箱 + 一键防窥屏 25:00 专注番茄钟',
+    plan30Name: '30 天治愈卡',
+    plan30Desc: '稳稳熬过 30 天戒断重塑期',
+    planProName: '永久买断版',
+    planProDesc: '一次解锁，后续新主题免费享',
+    activateLabel: '已有小红书 / 微信获取的激活码',
+    pasteBtn: '粘贴',
+    activateSubmit: '立即验签解锁'
   },
   en: {
     themeBtnLabel: 'Style & Bar',
@@ -196,7 +220,20 @@ const I18N = {
     relapseSheetTitle: 'Archive run and restart gently',
     relapseSheetDesc: 'A relapse never erases the days you earned. Your previous sober days stay permanently inside your lifetime total.',
     resetAllSheetTitle: 'Clear all local records and restart',
-    resetAllSheetDesc: 'This clears your timer, lurk logs, archived runs, and burn counts back to Day 0 while keeping your selected theme.'
+    resetAllSheetDesc: 'This clears your timer, lurk logs, archived runs, and burn counts back to Day 0 while keeping your selected theme.',
+    trialAction: 'Perks & Unlock',
+    openUnlockBtn: 'Redeem code',
+    perkThemes: 'All 6 aesthetic themes and live geometric emblems',
+    perkNav: 'All 5 curated bottom navigation bar editions',
+    perkPoster: 'Unlimited HD 1080×1440 3:4 privacy-safe posters',
+    perkTools: 'Unlimited burn-after-writing + 1-tap focus camouflage',
+    plan30Name: '30-Day Healing Pass',
+    plan30Desc: 'Carry you cleanly past the 30-day mark',
+    planProName: 'Lifetime Unlock',
+    planProDesc: 'Pay once, keep every future edition',
+    activateLabel: 'Have an activation code',
+    pasteBtn: 'Paste',
+    activateSubmit: 'Verify & Unlock'
   }
 };
 
@@ -325,6 +362,22 @@ const els = {
   posterSavedImg: document.getElementById('posterSavedImg'),
   posterDirectDownloadLink: document.getElementById('posterDirectDownloadLink'),
 
+  trialBanner: document.getElementById('trialBanner'),
+  trialBannerText: document.getElementById('trialBannerText'),
+  openPaywallBtn: document.getElementById('openPaywallBtn'),
+  membershipTitle: document.getElementById('membershipTitle'),
+  membershipSub: document.getElementById('membershipSub'),
+  archivePaywallBtn: document.getElementById('archivePaywallBtn'),
+  paywallBackdrop: document.getElementById('paywallBackdrop'),
+  paywallTitle: document.getElementById('paywallTitle'),
+  paywallSubtitle: document.getElementById('paywallSubtitle'),
+  closePaywallBtn: document.getElementById('closePaywallBtn'),
+  activateCodeForm: document.getElementById('activateCodeForm'),
+  activationCodeInput: document.getElementById('activationCodeInput'),
+  pasteCodeBtn: document.getElementById('pasteCodeBtn'),
+  activateErrorText: document.getElementById('activateErrorText'),
+  activateSubmitBtn: document.getElementById('activateSubmitBtn'),
+
   camouflageLayer: document.getElementById('camouflageLayer'),
   camoTitle: document.getElementById('camoTitle'),
   camoClock: document.getElementById('camoClock'),
@@ -367,7 +420,145 @@ function getRequestedUrlNav() {
   return null;
 }
 
+function isPreviewTrialExpired() {
+  try {
+    return new URLSearchParams(window.location.search).get('previewTrial') === 'expired';
+  } catch {
+    return false;
+  }
+}
+
+function syncTrialAnchor(trial, nowMs) {
+  let merged = advanceTrialClock(trial, nowMs);
+  try {
+    const rawAnchor = localStorage.getItem(TRIAL_ANCHOR_KEY);
+    if (rawAnchor) {
+      const parsed = JSON.parse(rawAnchor);
+      if (parsed && Number.isFinite(parsed.startedAtMs)) {
+        merged = {
+          startedAtMs: Math.min(merged.startedAtMs, Math.floor(parsed.startedAtMs)),
+          maxObservedMs: Math.max(merged.maxObservedMs, Math.floor(parsed.maxObservedMs || parsed.startedAtMs), nowMs)
+        };
+      }
+    }
+    localStorage.setItem(TRIAL_ANCHOR_KEY, JSON.stringify(merged));
+  } catch {
+    // 忽略无痕模式异常
+  }
+  return merged;
+}
+
+function getCurrentEntitlement(nowMs = Date.now()) {
+  return evaluateEntitlement(state, nowMs, {
+    forceExpiredPreview: isPreviewTrialExpired()
+  });
+}
+
+function getEffectiveThemeId(entitlement) {
+  return entitlement.hasProAccess ? (state.themeId || FREE_THEME_ID) : FREE_THEME_ID;
+}
+
+function getEffectiveNavStyle(entitlement) {
+  return entitlement.hasProAccess ? (state.navStyle || FREE_NAV_STYLE) : FREE_NAV_STYLE;
+}
+
+function getTodayBurnCount(nowMs = Date.now()) {
+  const todayKey = formatDateKey(nowMs);
+  const history = Array.isArray(state?.burnHistory) ? state.burnHistory : [];
+  return history.filter((item) => formatDateKey(item.at) === todayKey).length;
+}
+
+function openPaywall(reason = null) {
+  const isEn = state.lang === 'en';
+  const ent = getCurrentEntitlement();
+  const reasonMapZh = {
+    pro_theme: '7 天试用已结束 · 解锁全部 5 套小红书女性高定皮肤',
+    pro_nav: '7 天试用已结束 · 解锁全部 5 套底部 4 菜单样式',
+    pro_poster: '7 天试用已结束 · 解锁高清 3:4 脱敏战报海报导出',
+    pro_camouflage: '7 天试用已结束 · 解锁一键防窥屏 25:00 专注番茄钟',
+    pro_burn_unlimited: '今日免费焚毁次数已用完 · 解锁无限次未寄焚毁信箱'
+  };
+  const reasonMapEn = {
+    pro_theme: '7-day trial ended · Unlock all 6 aesthetic themes',
+    pro_nav: '7-day trial ended · Unlock all 5 bottom bar styles',
+    pro_poster: '7-day trial ended · Unlock HD 3:4 poster exports',
+    pro_camouflage: '7-day trial ended · Unlock 1-tap focus camouflage',
+    pro_burn_unlimited: 'Daily free burn limit reached · Unlock unlimited burns'
+  };
+
+  if (reason && (isEn ? reasonMapEn[reason] : reasonMapZh[reason])) {
+    els.paywallTitle.textContent = isEn ? reasonMapEn[reason] : reasonMapZh[reason];
+  } else if (ent.status === 'pro_lifetime') {
+    els.paywallTitle.textContent = isEn ? 'Lifetime Pro Active' : '微光永久版已激活';
+  } else if (ent.status === 'pro_30d') {
+    els.paywallTitle.textContent = isEn ? `30-Day Pass Active (${ent.daysRemaining}d left)` : `30 天治愈卡生效中（还剩 ${ent.daysRemaining} 天）`;
+  } else if (ent.isTrial) {
+    els.paywallTitle.textContent = isEn
+      ? `7-Day Free Trial · ${ent.daysRemaining} Days Left`
+      : `7 天全功能免费试用中 · 还剩 ${ent.daysRemaining} 天`;
+  } else {
+    els.paywallTitle.textContent = isEn ? 'Keep This Gentle Space Yours' : '你已熬过最难的前 7 天，留住这份陪伴';
+  }
+
+  els.paywallSubtitle.textContent = isEn
+    ? 'No credit card required and zero auto-renewals. Your day counter, history, and local backups stay free forever.'
+    : '无需绑卡、绝无自动续费。无论是否解锁，你的断联天数、过往档案与本地 JSON 备份均永久免费。';
+  els.activateErrorText.hidden = true;
+  els.activateErrorText.textContent = '';
+  els.paywallBackdrop.hidden = false;
+}
+
+function closePaywall() {
+  els.paywallBackdrop.hidden = true;
+}
+
+function renderTrialStatus(entitlement) {
+  const isEn = state.lang === 'en';
+  if (entitlement.status === 'pro_lifetime') {
+    els.trialBanner.hidden = true;
+    els.membershipTitle.textContent = isEn ? 'Lifetime Pro Unlocked' : '微光永久礼遇已激活';
+    els.membershipSub.textContent = isEn
+      ? `Activated cleanly on this device (${entitlement.codeId}). Every theme, bottom bar, and HD poster is yours permanently.`
+      : `本机已永久解锁全部 6 套主题、5 套底栏与高清海报（凭证 ${entitlement.codeId}）。`;
+    els.archivePaywallBtn.textContent = isEn ? 'View perks' : '查看权益';
+  } else if (entitlement.status === 'pro_30d') {
+    els.trialBanner.hidden = true;
+    els.membershipTitle.textContent = isEn
+      ? `30-Day Healing Pass · ${entitlement.daysRemaining}d left`
+      : `30 天治愈卡生效中 · 还剩 ${entitlement.daysRemaining} 天`;
+    els.membershipSub.textContent = isEn
+      ? `License ${entitlement.codeId} active. All Pro themes and HD posters are open.`
+      : `已激活凭证 ${entitlement.codeId}，全部高定主题与高清海报均已开放。`;
+    els.archivePaywallBtn.textContent = isEn ? 'Upgrade / Redeem' : '续期或升级永久';
+  } else if (entitlement.isTrial) {
+    els.trialBanner.hidden = false;
+    els.trialBannerText.textContent = isEn
+      ? `7-day free Pro trial · ${entitlement.daysRemaining}d left (no card, no auto-charge)`
+      : `7 天全功能免费试用中 · 还剩 ${entitlement.daysRemaining} 天（无需绑卡）`;
+    els.openPaywallBtn.textContent = t('trialAction');
+    els.membershipTitle.textContent = isEn
+      ? `7-Day Free Trial · ${entitlement.daysRemaining}d Left`
+      : `7 天全功能免费礼遇 · 还剩 ${entitlement.daysRemaining} 天`;
+    els.membershipSub.textContent = isEn
+      ? 'Enjoy all 6 themes, 5 bottom bars, and HD posters free for 7 days. Basic day tracking stays free forever afterward.'
+      : '前 7 天完整开放全部 6 套小红书女性主题、5 套底部菜单与高清海报。无需绑卡、绝无自动扣费，到期后基础计时依然永久免费。';
+    els.archivePaywallBtn.textContent = t('openUnlockBtn');
+  } else {
+    els.trialBanner.hidden = false;
+    els.trialBannerText.textContent = isEn
+      ? '7-day trial ended · Basic day tracking stays free forever'
+      : '7 天试用已满 · 基础断联计时与备份依然永久免费';
+    els.openPaywallBtn.textContent = isEn ? 'Unlock Pro' : '解锁全部高定';
+    els.membershipTitle.textContent = isEn ? 'Free Basic Mode (Trial Ended)' : '基础免费版（7 天礼遇已满）';
+    els.membershipSub.textContent = isEn
+      ? 'Your streak counter, SOS breathing, and JSON backups stay free forever. Redeem a code anytime to restore all 6 themes and HD posters.'
+      : '你的断联计时、SOS 呼吸与 JSON 备份永久免费不锁。随时输入激活码即可恢复全部 6 套女性主题、5 套底栏与高清战报海报。';
+    els.archivePaywallBtn.textContent = isEn ? 'Unlock Pro' : '立即输入激活码';
+  }
+}
+
 function loadState() {
+  const nowMs = Date.now();
   const urlTheme = getRequestedUrlTheme();
   const urlNav = getRequestedUrlNav();
   try {
@@ -375,25 +566,28 @@ function loadState() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Number.isFinite(parsed.currentStreakStartMs)) {
+        const syncedTrial = syncTrialAnchor(parsed.trial, nowMs);
         const merged = {
           ...parsed,
           themeId: urlTheme || parsed.themeId || 'midnight',
-          navStyle: urlNav || parsed.navStyle || 'pill'
+          navStyle: urlNav || parsed.navStyle || 'pill',
+          trial: syncedTrial,
+          license: parsed.license || null
         };
-        if ((urlTheme && parsed.themeId !== urlTheme) || (urlNav && parsed.navStyle !== urlNav)) {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
         return merged;
       }
     }
   } catch {
     // 本地存储异常时安全回退
   }
+  const syncedTrial = syncTrialAnchor(null, nowMs);
   const initial = createInitialState({
-    nowMs: Date.now(),
+    nowMs,
     lang: 'zh',
     themeId: urlTheme || 'midnight',
-    navStyle: urlNav || 'pill'
+    navStyle: urlNav || 'pill',
+    trial: syncedTrial
   });
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
@@ -565,9 +759,10 @@ function checkCrisisGuardrail(text) {
 /**
  * 同步界面全部静态双语标签与当前主题
  */
-function applyTranslations() {
+function applyTranslations(entitlement = getCurrentEntitlement()) {
   const isEn = state.lang === 'en';
-  const theme = getThemeById(state.themeId);
+  const effThemeId = getEffectiveThemeId(entitlement);
+  const theme = getThemeById(effThemeId);
   document.documentElement.lang = isEn ? 'en' : 'zh-CN';
   els.langToggleBtn.textContent = isEn ? '中文' : 'EN';
   els.appVersionText.textContent = isEn
@@ -579,7 +774,7 @@ function applyTranslations() {
     if (key) node.textContent = t(key);
   });
 
-  applyTheme(state.themeId);
+  applyTheme(effThemeId);
 
   els.redFlagInput.placeholder = isEn
     ? 'Write one clear truth you never want to forget'
@@ -613,9 +808,9 @@ function applyTranslations() {
 /**
  * 渲染主屏计数、主题图腾、双轨指标与里程碑
  */
-function renderHomeMetrics(metrics) {
+function renderHomeMetrics(metrics, entitlement = getCurrentEntitlement()) {
   const isEn = state.lang === 'en';
-  const theme = getThemeById(state.themeId);
+  const theme = getThemeById(getEffectiveThemeId(entitlement));
 
   els.currentDaysNum.textContent = String(metrics.currentDays);
   els.currentDaysUnit.textContent = isEn
@@ -714,8 +909,8 @@ const NAV_ICONS = {
 /**
  * 按当前底部菜单版本渲染底部 4 Tab 栏体样式、定制图标与文案
  */
-function renderTabbar() {
-  const variant = getNavVariantById(state.navStyle);
+function renderTabbar(entitlement = getCurrentEntitlement()) {
+  const variant = getNavVariantById(getEffectiveNavStyle(entitlement));
   const isEn = state.lang === 'en';
   if (els.mainTabbar) {
     els.mainTabbar.setAttribute('data-nav', variant.id);
@@ -738,14 +933,17 @@ function renderTabbar() {
 /**
  * 渲染底部 5 版菜单选择器 + 6 套主题版本画廊抽屉
  */
-function renderThemeGallery() {
+function renderThemeGallery(entitlement = getCurrentEntitlement()) {
   const isEn = state.lang === 'en';
+  const effNav = getEffectiveNavStyle(entitlement);
+  const effTheme = getEffectiveThemeId(entitlement);
 
   // 1. 底部 4 菜单 5 版实时选择器
   if (els.navStyleList) {
     els.navStyleList.textContent = '';
     for (const nv of NAV_VARIANTS) {
-      const checked = (state.navStyle || 'pill') === nv.id;
+      const checked = effNav === nv.id;
+      const access = checkFeatureAccess(entitlement, 'nav', { navStyle: nv.id });
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'nav-style-option';
@@ -764,10 +962,15 @@ function renderThemeGallery() {
 
       const mark = document.createElement('span');
       mark.className = 'nav-style-active-mark';
-      mark.textContent = checked ? (isEn ? 'Active' : '当前') : '';
+      mark.textContent = checked ? (isEn ? 'Active' : '当前') : (!access.allowed ? 'Pro' : '');
 
       btn.append(textWrap, mark);
       btn.addEventListener('click', () => {
+        if (!access.allowed) {
+          els.themeModalBackdrop.hidden = true;
+          openPaywall(access.reason);
+          return;
+        }
         const updated = setNavStyle(state, nv.id, Date.now());
         persistState(updated);
         try {
@@ -790,20 +993,28 @@ function renderThemeGallery() {
   els.themeGrid.textContent = '';
 
   for (const theme of THEMES) {
+    const access = checkFeatureAccess(entitlement, 'theme', { themeId: theme.id });
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'theme-option';
     btn.setAttribute('role', 'radio');
     btn.setAttribute('data-theme-id', theme.id);
-    btn.setAttribute('aria-checked', String(state.themeId === theme.id));
+    btn.setAttribute('aria-checked', String(effTheme === theme.id));
 
     const swatches = document.createElement('div');
     swatches.className = 'theme-swatches';
+    swatches.style.width = '100%';
     for (const color of theme.previewSwatch) {
       const dot = document.createElement('span');
       dot.className = 'swatch-dot';
       dot.style.backgroundColor = color;
       swatches.appendChild(dot);
+    }
+    if (!access.allowed) {
+      const lockSpan = document.createElement('span');
+      lockSpan.className = 'option-lock-tag';
+      lockSpan.textContent = 'Pro';
+      swatches.appendChild(lockSpan);
     }
 
     const nameEl = document.createElement('span');
@@ -816,6 +1027,11 @@ function renderThemeGallery() {
 
     btn.append(swatches, nameEl, tagEl);
     btn.addEventListener('click', () => {
+      if (!access.allowed) {
+        els.themeModalBackdrop.hidden = true;
+        openPaywall(access.reason);
+        return;
+      }
       const updated = setTheme(state, theme.id, Date.now());
       persistState(updated);
       try {
@@ -928,10 +1144,17 @@ function renderBurnRoom() {
 function igniteAndBurnAll() {
   if (burnDrafts.length === 0) return;
 
+  const ent = getCurrentEntitlement();
+  const access = checkFeatureAccess(ent, 'burn', { todayBurnCount: getTodayBurnCount() });
+  if (!access.allowed) {
+    openPaywall(access.reason);
+    return;
+  }
+
   const totalChars = burnDrafts.reduce((sum, d) => sum + d.text.length, 0);
   const messageCount = burnDrafts.length;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const theme = getThemeById(state.themeId);
+  const theme = getThemeById(getEffectiveThemeId(ent));
 
   const bubbleNodes = Array.from(els.burnBubbles.querySelectorAll('.draft-bubble'));
   const stageRect = els.burnStage.getBoundingClientRect();
@@ -1062,7 +1285,7 @@ function renderArchive(metrics) {
     renderPosterToCanvas(ctx, metrics, {
       lang: state.lang,
       styleId: activePosterStyle,
-      themeId: state.themeId
+      themeId: getEffectiveThemeId(getCurrentEntitlement())
     });
   }
 
@@ -1114,15 +1337,17 @@ function renderArchive(metrics) {
  * 统一全量渲染入口
  */
 function renderAll() {
-  applyTranslations();
-  renderTabbar();
+  const ent = getCurrentEntitlement();
+  applyTranslations(ent);
+  renderTrialStatus(ent);
+  renderTabbar(ent);
   const metrics = computeMetrics(state, Date.now());
-  renderHomeMetrics(metrics);
+  renderHomeMetrics(metrics, ent);
   renderMoodControl(metrics);
   renderRedFlags();
   renderBurnRoom();
   renderArchive(metrics);
-  renderThemeGallery();
+  renderThemeGallery(ent);
 }
 
 function tickClock() {
@@ -1334,12 +1559,77 @@ function bindEvents() {
     renderAll();
   });
 
-  els.camouflageBtn.addEventListener('click', () => setCamouflageMode(true));
+  els.camouflageBtn.addEventListener('click', () => {
+    const access = checkFeatureAccess(getCurrentEntitlement(), 'camouflage');
+    if (!access.allowed) {
+      openPaywall(access.reason);
+      return;
+    }
+    setCamouflageMode(true);
+  });
   els.exitCamouflageBtn.addEventListener('click', () => setCamouflageMode(false));
+
+  // 试用礼遇条与付费墙事件
+  els.openPaywallBtn.addEventListener('click', () => openPaywall());
+  els.archivePaywallBtn.addEventListener('click', () => openPaywall());
+  els.closePaywallBtn.addEventListener('click', closePaywall);
+  els.paywallBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.paywallBackdrop) closePaywall();
+  });
+
+  els.pasteCodeBtn.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const clip = await navigator.clipboard.readText();
+        if (clip) {
+          els.activationCodeInput.value = clip.trim();
+          els.activateErrorText.hidden = true;
+          return;
+        }
+      }
+    } catch {
+      // 浏览器不允许自动读剪贴板时温和提醒长按粘贴
+    }
+    els.activationCodeInput.focus();
+    showToast(state.lang === 'en' ? 'Long-press the input box to paste your code.' : '请长按输入框直接粘贴你的激活码');
+  });
+
+  els.activateCodeForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = els.activationCodeInput.value.trim();
+    els.activateErrorText.hidden = true;
+    els.activateSubmitBtn.disabled = true;
+    try {
+      const verified = await verifyActivationCode(raw);
+      if (!verified.valid) {
+        els.activateErrorText.textContent = verified.error;
+        els.activateErrorText.hidden = false;
+        return;
+      }
+      const license = buildLicenseRecord(verified, Date.now());
+      persistState({
+        ...state,
+        license,
+        updatedAt: Date.now()
+      });
+      els.activationCodeInput.value = '';
+      closePaywall();
+      renderAll();
+      showToast(
+        license.plan === 'lifetime'
+          ? (state.lang === 'en' ? 'Lifetime Pro unlocked! Thank you.' : '激活成功！微光永久版已解锁，感谢支持。')
+          : (state.lang === 'en' ? '30-Day Healing Pass unlocked!' : '激活成功！30 天治愈卡已生效。')
+      );
+    } finally {
+      els.activateSubmitBtn.disabled = false;
+    }
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!els.themeModalBackdrop.hidden) {
+      if (!els.paywallBackdrop.hidden) {
+        closePaywall();
+      } else if (!els.themeModalBackdrop.hidden) {
         els.themeModalBackdrop.hidden = true;
       } else if (!els.posterModalBackdrop.hidden) {
         els.posterModalBackdrop.hidden = true;
@@ -1481,9 +1771,15 @@ function bindEvents() {
 
   // 下载 / 微信长按保存 3:4 高清 PNG 海报
   els.downloadPosterBtn.addEventListener('click', () => {
+    const ent = getCurrentEntitlement();
+    const access = checkFeatureAccess(ent, 'poster');
+    if (!access.allowed) {
+      openPaywall(access.reason);
+      return;
+    }
     const metrics = computeMetrics(state, Date.now());
     const dataUrl = els.posterCanvas.toDataURL('image/png');
-    const filename = `weiguang-${state.themeId}-day-${metrics.currentDays}-${metrics.todayKey}.png`;
+    const filename = `weiguang-${getEffectiveThemeId(ent)}-day-${metrics.currentDays}-${metrics.todayKey}.png`;
     els.posterSavedImg.src = dataUrl;
     els.posterDirectDownloadLink.href = dataUrl;
     els.posterDirectDownloadLink.download = filename;
