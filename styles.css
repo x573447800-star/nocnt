@@ -1575,10 +1575,15 @@ input, select, textarea {
 
 .sheet-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 10px;
+}
+
+.sheet-head .text-link-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .sheet-head h2 {
