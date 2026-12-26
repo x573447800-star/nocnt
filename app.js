@@ -135,6 +135,7 @@ const I18N = {
     plan30Desc: '稳稳熬过 30 天戒断重塑期',
     planProName: '永久买断版',
     planProDesc: '一次解锁，后续新主题免费享',
+    copyOrderBtn: '复制当前套餐获取口令',
     activateLabel: '已有小红书 / 微信获取的激活码',
     pasteBtn: '粘贴',
     activateSubmit: '立即验签解锁'
@@ -231,6 +232,7 @@ const I18N = {
     plan30Desc: 'Carry you cleanly past the 30-day mark',
     planProName: 'Lifetime Unlock',
     planProDesc: 'Pay once, keep every future edition',
+    copyOrderBtn: 'Copy request note for selected plan',
     activateLabel: 'Have an activation code',
     pasteBtn: 'Paste',
     activateSubmit: 'Verify & Unlock'
@@ -241,6 +243,7 @@ const I18N = {
 let state = null;
 let activeTab = 'home';
 let activePosterStyle = 'moonlight';
+let selectedPaywallPlan = 'lifetime';
 let activeRedFlagIndex = 0;
 let burnDrafts = [];
 let toastTimer = null;
@@ -372,6 +375,10 @@ const els = {
   paywallTitle: document.getElementById('paywallTitle'),
   paywallSubtitle: document.getElementById('paywallSubtitle'),
   closePaywallBtn: document.getElementById('closePaywallBtn'),
+  planCard30d: document.getElementById('planCard30d'),
+  planCardLifetime: document.getElementById('planCardLifetime'),
+  selectedPlanGuide: document.getElementById('selectedPlanGuide'),
+  copyOrderInquiryBtn: document.getElementById('copyOrderInquiryBtn'),
   activateCodeForm: document.getElementById('activateCodeForm'),
   activationCodeInput: document.getElementById('activationCodeInput'),
   pasteCodeBtn: document.getElementById('pasteCodeBtn'),
@@ -468,6 +475,50 @@ function getTodayBurnCount(nowMs = Date.now()) {
   return history.filter((item) => formatDateKey(item.at) === todayKey).length;
 }
 
+function selectPaywallPlan(planId, withToast = false) {
+  selectedPaywallPlan = planId === '30d' ? '30d' : 'lifetime';
+  const isEn = state.lang === 'en';
+  const is30d = selectedPaywallPlan === '30d';
+
+  const cards = [
+    { el: els.planCard30d, active: is30d },
+    { el: els.planCardLifetime, active: !is30d }
+  ];
+  for (const item of cards) {
+    if (!item.el) continue;
+    item.el.classList.toggle('is-selected', item.active);
+    item.el.setAttribute('aria-checked', String(item.active));
+    const mark = item.el.querySelector('.plan-picked-mark');
+    if (mark) mark.textContent = item.active ? (isEn ? 'Picked' : '已选') : '';
+  }
+
+  if (els.selectedPlanGuide) {
+    if (isEn) {
+      els.selectedPlanGuide.textContent = is30d
+        ? 'Selected: 30-Day Healing Pass (¥9.9) · Copy the note below to request a WG-30D code, then paste it underneath.'
+        : 'Selected: Lifetime Unlock (¥19.9) · Copy the note below to request a WG-PRO code, then paste it underneath.';
+    } else {
+      els.selectedPlanGuide.textContent = is30d
+        ? '已选「30 天治愈卡 ¥9.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-30D 激活码，再粘贴到下面 1 秒解锁。'
+        : '已选「永久买断版 ¥19.9」· 零自动续费。点击下方复制获取口令发给小红书博主/店铺领专属 WG-PRO 激活码，再粘贴到下面 1 秒解锁。';
+    }
+  }
+
+  if (els.activationCodeInput) {
+    els.activationCodeInput.placeholder = is30d
+      ? (isEn ? 'Paste WG-30D-... activation code' : '粘贴 WG-30D-... 30 天治愈卡激活码')
+      : (isEn ? 'Paste WG-PRO-... activation code' : '粘贴 WG-PRO-... 永久买断激活码');
+  }
+
+  if (withToast) {
+    showToast(
+      is30d
+        ? (isEn ? 'Selected 30-Day Healing Pass (¥9.9).' : '已切换为「30 天治愈卡 ¥9.9」')
+        : (isEn ? 'Selected Lifetime Unlock (¥19.9).' : '已切换为「永久买断版 ¥19.9」')
+    );
+  }
+}
+
 function openPaywall(reason = null) {
   const isEn = state.lang === 'en';
   const ent = getCurrentEntitlement();
@@ -505,6 +556,7 @@ function openPaywall(reason = null) {
     : '无需绑卡、绝无自动续费。无论是否解锁，你的断联天数、过往档案与本地 JSON 备份均永久免费。';
   els.activateErrorText.hidden = true;
   els.activateErrorText.textContent = '';
+  selectPaywallPlan(selectedPaywallPlan, false);
   els.paywallBackdrop.hidden = false;
 }
 
@@ -1575,6 +1627,48 @@ function bindEvents() {
   els.closePaywallBtn.addEventListener('click', closePaywall);
   els.paywallBackdrop.addEventListener('click', (e) => {
     if (e.target === els.paywallBackdrop) closePaywall();
+  });
+
+  els.planCard30d.addEventListener('click', () => selectPaywallPlan('30d', true));
+  els.planCardLifetime.addEventListener('click', () => selectPaywallPlan('lifetime', true));
+
+  els.copyOrderInquiryBtn.addEventListener('click', async () => {
+    const isEn = state.lang === 'en';
+    const is30d = selectedPaywallPlan === '30d';
+    const text = isEn
+      ? (is30d ? 'Still Light · 30-Day Healing Pass (¥9.9) Activation Code Request' : 'Still Light · Lifetime Unlock (¥19.9) Activation Code Request')
+      : (is30d ? '微光 · 30 天治愈卡（¥9.9）获取激活码' : '微光 · 永久买断版（¥19.9）获取激活码');
+
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    showToast(
+      copied
+        ? (isEn ? 'Request note copied! Paste it to get your code.' : `已复制「${text}」，发给小红书店铺或私信即可领码。`)
+        : (isEn ? 'Please contact the shop for your activation code.' : `请私信小红书店铺说明：${text}`)
+    );
   });
 
   els.pasteCodeBtn.addEventListener('click', async () => {
