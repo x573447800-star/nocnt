@@ -1,22 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="微光 nocnt 图标">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="微光 图标">
   <defs>
-    <radialGradient id="bgGlow" cx="50%" cy="46%" r="54%">
-      <stop offset="0%" stop-color="#221D1A"/>
-      <stop offset="60%" stop-color="#11141C"/>
-      <stop offset="100%" stop-color="#090B0F"/>
+    <radialGradient id="bgGlow" cx="52%" cy="46%" r="58%">
+      <stop offset="0%" stop-color="#271F19"/>
+      <stop offset="52%" stop-color="#121620"/>
+      <stop offset="100%" stop-color="#090B10"/>
     </radialGradient>
-    <linearGradient id="moonFill" x1="25%" y1="15%" x2="80%" y2="88%">
-      <stop offset="0%" stop-color="#F6DFC2"/>
-      <stop offset="55%" stop-color="#E2A86B"/>
-      <stop offset="100%" stop-color="#B97D45"/>
+    <radialGradient id="amberAura" cx="54%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#E2A86B" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#E2A86B" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#E2A86B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moonFill" x1="26%" y1="14%" x2="82%" y2="88%">
+      <stop offset="0%" stop-color="#FAE7CE"/>
+      <stop offset="52%" stop-color="#E4AA6D"/>
+      <stop offset="100%" stop-color="#B7783F"/>
     </linearGradient>
     <mask id="crescentMask">
       <rect width="512" height="512" fill="white"/>
-      <circle cx="206" cy="242" r="108" fill="black"/>
+      <circle cx="204" cy="244" r="118" fill="black"/>
     </mask>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bgGlow)"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#F2EFE9" stroke-opacity="0.12" stroke-width="3"/>
-  <path d="M 256 88 A 168 168 0 1 1 114 345" fill="none" stroke="#E2A86B" stroke-opacity="0.78" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="264" cy="256" r="112" fill="url(#moonFill)" mask="url(#crescentMask)"/>
+  <!-- 满底深曜石夜空背景（无透明角，适配 iOS / Android 自动裁切超椭圆图标） -->
+  <rect width="512" height="512" fill="url(#bgGlow)"/>
+  <circle cx="264" cy="256" r="215" fill="url(#amberAura)"/>
+  <!-- 外层极细星轨环与暖琥珀进度弧 -->
+  <circle cx="256" cy="256" r="184" fill="none" stroke="#F2EFE9" stroke-opacity="0.14" stroke-width="5"/>
+  <path d="M 256 72 A 184 184 0 1 1 102 356" fill="none" stroke="#E2A86B" stroke-opacity="0.88" stroke-width="8" stroke-linecap="round"/>
+  <!-- 暖琥珀月相核心 -->
+  <circle cx="266" cy="256" r="122" fill="url(#moonFill)" mask="url(#crescentMask)"/>
 </svg>

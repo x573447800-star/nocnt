@@ -5,12 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0B0D11">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="微光">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>微光 nocnt · 深夜断联与冲动熔断</title>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="apple-touch-icon" href="./icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=1.0.2">
+  <title>微光 · 深夜断联与冲动熔断</title>
+  <link rel="manifest" href="./manifest.json?v=1.0.3">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=1.0.3">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1.0.3">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.0.3">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1.0.3">
+  <link rel="stylesheet" href="./styles.css?v=1.0.3">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -304,7 +307,7 @@
 
       <!-- 全局页面底部版本信息与防缓存更新入口（全 Tab 底部均清晰可见） -->
       <footer class="app-footer">
-        <span id="appVersionText">微光 nocnt · v1.0.2</span>
+        <span id="appVersionText">微光 nocnt · v1.0.3</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
       </footer>
@@ -416,6 +419,6 @@
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js?v=1.0.2"></script>
+  <script type="module" src="./app.js?v=1.0.3"></script>
 </body>
 </html>

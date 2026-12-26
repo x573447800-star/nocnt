@@ -1,12 +1,15 @@
 // 微光 nocnt · 网络优先离线兜底 Service Worker（避免手机/微信死锁旧版 JS）
-const CACHE_NAME = 'nocnt-still-light-v1.0.2';
+const CACHE_NAME = 'nocnt-still-light-v1.0.3';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.0.2',
-  './app.js?v=1.0.2',
-  './manifest.json',
-  './icon.svg',
+  './styles.css?v=1.0.3',
+  './app.js?v=1.0.3',
+  './manifest.json?v=1.0.3',
+  './icon.svg?v=1.0.3',
+  './apple-touch-icon.png?v=1.0.3',
+  './icon-192.png',
+  './icon-512.png',
   './core/nocnt-engine.js',
   './core/poster-renderer.js'
 ];
