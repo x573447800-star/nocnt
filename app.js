@@ -77,6 +77,10 @@ const I18N = {
     tabBurn: '焚毁',
     tabArchive: '档案',
     cancelBtn: '取消',
+    closeBtn: '关闭',
+    posterSaveTitle: '高清脱敏海报已生成',
+    posterSaveHint: '手机或微信里请直接长按下方图片保存到相册，电脑端可点击下方按钮下载。',
+    posterDirectDl: '下载 PNG 原图',
     lurkNoteLabel: '刚才是什么触发了你（选填）',
     confirmLurkBtn: '记一次偷看（保留主连胜）',
     relapseTriggerLabel: '这次触发点是什么',
@@ -150,6 +154,10 @@ const I18N = {
     tabBurn: 'Burn',
     tabArchive: 'Archive',
     cancelBtn: 'Cancel',
+    closeBtn: 'Close',
+    posterSaveTitle: 'HD Privacy-Safe Poster Ready',
+    posterSaveHint: 'On mobile or WeChat, long-press the image below to save to Photos.',
+    posterDirectDl: 'Download PNG File',
     lurkNoteLabel: 'What triggered the urge to look (optional)',
     confirmLurkBtn: 'Log lurk (keep streak intact)',
     relapseTriggerLabel: 'What triggered reaching out',
@@ -175,8 +183,8 @@ const I18N = {
   }
 };
 
-// 状态与运行时句柄
-let state = loadState();
+// 状态与运行时句柄（严禁在 let state 完成初始化前写入，避免 TDZ 崩溃）
+let state = null;
 let activeTab = 'home';
 let activePosterStyle = 'moonlight';
 let activeRedFlagIndex = 0;
@@ -280,6 +288,13 @@ const els = {
   relapseTriggerSelect: document.getElementById('relapseTriggerSelect'),
   relapseNoteInput: document.getElementById('relapseNoteInput'),
 
+  posterModalBackdrop: document.getElementById('posterModalBackdrop'),
+  closePosterModalBtn: document.getElementById('closePosterModalBtn'),
+  posterSavedImg: document.getElementById('posterSavedImg'),
+  posterDirectDownloadLink: document.getElementById('posterDirectDownloadLink'),
+
+  mainViewport: document.querySelector('.main-viewport'),
+
   camouflageLayer: document.getElementById('camouflageLayer'),
   camoTitle: document.getElementById('camoTitle'),
   camoClock: document.getElementById('camoClock'),
@@ -309,7 +324,11 @@ function loadState() {
     // 本地存储异常时安全回退全新状态
   }
   const initial = createInitialState({ nowMs: Date.now(), lang: 'zh' });
-  persistState(initial);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+  } catch {
+    // 忽略无痕模式配额异常
+  }
   return initial;
 }
 
@@ -817,6 +836,8 @@ function switchTab(tabName) {
     b.classList.toggle('is-active', selected);
     b.setAttribute('aria-selected', String(selected));
   });
+  if (els.mainViewport) els.mainViewport.scrollTop = 0;
+  window.scrollTo(0, 0);
   if (tabName === 'archive') {
     renderArchive(computeMetrics(state, Date.now()));
   }
@@ -985,7 +1006,9 @@ function bindEvents() {
   // Esc 快捷键一键切换防窥屏模式
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!els.sheetBackdrop.hidden) {
+      if (!els.posterModalBackdrop.hidden) {
+        els.posterModalBackdrop.hidden = true;
+      } else if (!els.sheetBackdrop.hidden) {
         closeSheet();
       } else {
         setCamouflageMode(els.camouflageLayer.hidden);
@@ -1076,8 +1099,7 @@ function bindEvents() {
   });
 
   // 未寄焚毁信箱
-  els.burnComposer.addEventListener('submit', (e) => {
-    e.preventDefault();
+  function stageBurnDraft() {
     const text = els.burnInput.value.trim();
     if (!text) return;
     checkCrisisGuardrail(text);
@@ -1085,38 +1107,79 @@ function bindEvents() {
     burnDrafts.push({ id: Date.now(), text });
     els.burnInput.value = '';
     renderBurnRoom();
+  }
+
+  els.burnComposer.addEventListener('submit', (e) => {
+    e.preventDefault();
+    stageBurnDraft();
   });
 
   els.burnInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      els.burnComposer.requestSubmit();
+      stageBurnDraft();
     }
   });
 
   els.burnAllBtn.addEventListener('click', igniteAndBurnAll);
 
-  // 下载 3:4 高清 PNG 海报
+  // 下载 / 微信长按保存 3:4 高清 PNG 海报
   els.downloadPosterBtn.addEventListener('click', () => {
     const metrics = computeMetrics(state, Date.now());
-    const link = document.createElement('a');
-    link.download = `nocnt-day-${metrics.currentDays}-${metrics.todayKey}.png`;
-    link.href = els.posterCanvas.toDataURL('image/png');
-    link.click();
-    showToast(state.lang === 'en' ? 'HD 3:4 poster downloaded.' : '1080×1440 高清脱敏海报已保存。');
+    const dataUrl = els.posterCanvas.toDataURL('image/png');
+    const filename = `nocnt-day-${metrics.currentDays}-${metrics.todayKey}.png`;
+    els.posterSavedImg.src = dataUrl;
+    els.posterDirectDownloadLink.href = dataUrl;
+    els.posterDirectDownloadLink.download = filename;
+    els.posterModalBackdrop.hidden = false;
   });
 
-  // 一键复制小红书/朋友圈脱敏配文与标签
+  els.closePosterModalBtn.addEventListener('click', () => {
+    els.posterModalBackdrop.hidden = true;
+  });
+  els.posterModalBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.posterModalBackdrop) els.posterModalBackdrop.hidden = true;
+  });
+
+  // 一键复制小红书/朋友圈脱敏配文与标签（支持微信 WebView 降级复制）
   els.copyShareCopyBtn.addEventListener('click', async () => {
     const metrics = computeMetrics(state, Date.now());
     const { title, body } = generateShareCopy(metrics, { lang: state.lang, style: activePosterStyle });
     const fullText = `${title}\n\n${body}`;
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(fullText);
-      showToast(state.lang === 'en' ? 'Caption & hashtags copied.' : '小红书/朋友圈脱敏文案与标签已复制。');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(fullText);
+        copied = true;
+      }
     } catch {
-      showToast(state.lang === 'en' ? 'Clipboard blocked by browser.' : '浏览器限制剪贴板，请手动截屏分享。');
+      copied = false;
     }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = fullText;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, fullText.length);
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    showToast(
+      copied
+        ? state.lang === 'en'
+          ? 'Caption & hashtags copied.'
+          : '小红书/朋友圈脱敏文案与标签已复制。'
+        : state.lang === 'en'
+          ? 'Clipboard blocked by browser.'
+          : '当前浏览器限制自动复制，请长按海报截屏分享。'
+    );
   });
 
   // 保存起始时间（补录）与代号
@@ -1238,7 +1301,8 @@ function registerServiceWorker() {
   }
 }
 
-// 启动初始化
+// 启动初始化（先完成 state 加载，再绑定事件并渲染）
+state = loadState();
 bindEvents();
 renderAll();
 registerServiceWorker();

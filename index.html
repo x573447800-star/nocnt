@@ -10,10 +10,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.0.1">
+  <link rel="stylesheet" href="./styles.css?v=1.0.2">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -307,7 +304,7 @@
 
       <!-- 全局页面底部版本信息与防缓存更新入口（全 Tab 底部均清晰可见） -->
       <footer class="app-footer">
-        <span id="appVersionText">微光 nocnt · v1.0.1</span>
+        <span id="appVersionText">微光 nocnt · v1.0.2</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
       </footer>
@@ -401,9 +398,24 @@
     </div>
   </div>
 
+  <!-- 微信/iOS 长按存图兼容弹窗（下载海报时自动提供长按保存入口） -->
+  <div id="posterModalBackdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet poster-save-sheet" role="dialog" aria-modal="true" aria-labelledby="posterSaveTitle">
+      <div class="sheet-head">
+        <h2 id="posterSaveTitle" data-i18n="posterSaveTitle">高清脱敏海报已生成</h2>
+        <button id="closePosterModalBtn" class="text-link-btn" type="button" data-i18n="closeBtn">关闭</button>
+      </div>
+      <p class="section-desc" data-i18n="posterSaveHint">手机或微信里请直接长按下方图片保存到相册，电脑端可点击下方按钮下载。</p>
+      <div class="poster-img-wrap">
+        <img id="posterSavedImg" alt="3:4 断联战报高清海报">
+      </div>
+      <a id="posterDirectDownloadLink" class="btn-primary-amber poster-dl-link" download="nocnt-poster.png" data-i18n="posterDirectDl">下载 PNG 原图</a>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js?v=1.0.1"></script>
+  <script type="module" src="./app.js?v=1.0.2"></script>
 </body>
 </html>

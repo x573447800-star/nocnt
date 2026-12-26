@@ -1,7 +1,7 @@
 // 微光 nocnt · 纯 JS 核心状态引擎（零 DOM / 零浏览器依赖，可直接被原生微信小程序零改动复用）
 // 架构原则：所有计算基于严格 UTC epoch 毫秒时间戳，杜绝跨时区或跨午夜漂移。
 
-export const ENGINE_VERSION = '1.0.1';
+export const ENGINE_VERSION = '1.0.2';
 export const STORAGE_SCHEMA_VERSION = 1;
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60 * 1000;

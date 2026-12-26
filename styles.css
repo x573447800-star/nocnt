@@ -1098,6 +1098,32 @@ body {
   gap: 14px;
 }
 
+.poster-save-sheet {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.poster-img-wrap {
+  margin: 0 auto 14px;
+  max-width: 260px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-subtle);
+}
+
+.poster-img-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.poster-dl-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .btn-danger-outline {
   width: 100%;
   min-height: 48px;
