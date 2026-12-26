@@ -1,19 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="midnight">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0B0D11">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta id="metaThemeColor" name="theme-color" content="#0B0D11">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="微光">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>微光 · 深夜断联与冲动熔断</title>
-  <link rel="manifest" href="./manifest.json?v=1.0.3">
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=1.0.3">
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=1.0.3">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=1.0.3">
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=1.0.3">
-  <link rel="stylesheet" href="./styles.css?v=1.0.3">
+  <link rel="manifest" href="./manifest.json?v=2.0.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png?v=2.0.0">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2.0.0">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=2.0.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2.0.0">
+  <link rel="stylesheet" href="./styles.css?v=2.0.0">
 </head>
 <body>
   <div class="ambient-veil" aria-hidden="true"></div>
@@ -25,14 +25,18 @@
       <div class="brand-group">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.4"/>
-            <path d="M14.8 6.4A6.2 6.2 0 1 0 17.6 15a5.4 5.4 0 0 1-2.8-8.6Z" fill="#E2A86B"/>
+            <circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.4"/>
+            <path d="M14.8 6.4A6.2 6.2 0 1 0 17.6 15a5.4 5.4 0 0 1-2.8-8.6Z" fill="var(--accent-main)"/>
           </svg>
         </span>
-        <span class="brand-wordmark" data-i18n="brandTitle">微光 · nocnt</span>
+        <span id="brandWordmark" class="brand-wordmark">微光</span>
       </div>
 
       <div class="topbar-actions">
+        <button id="themeGalleryBtn" class="theme-trigger-btn" type="button" aria-label="切换主题版本">
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="themeTriggerText" data-i18n="themeBtnLabel">6套版本</span>
+        </button>
         <button id="langToggleBtn" class="icon-text-btn" type="button" aria-label="切换语言">EN</button>
         <button id="camouflageBtn" class="icon-btn" type="button" title="一键伪装番茄钟（防窥屏）" aria-label="一键伪装番茄钟">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -45,8 +49,8 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 7h16"/>
             <path d="M4 17h16"/>
-            <circle cx="9" cy="7" r="2.2" fill="#0B0D11"/>
-            <circle cx="15" cy="17" r="2.2" fill="#0B0D11"/>
+            <circle cx="9" cy="7" r="2.2" fill="var(--bg-canvas)"/>
+            <circle cx="15" cy="17" r="2.2" fill="var(--bg-canvas)"/>
           </svg>
         </button>
       </div>
@@ -67,29 +71,9 @@
       <!-- ==================== TAB 1：守夜（主计数） ==================== -->
       <section id="panelHome" class="tab-panel" data-panel="home">
         <div class="moon-stage">
-          <div class="moon-ring-wrap" aria-hidden="true">
-            <svg id="moonRingSvg" class="moon-ring-svg" viewBox="0 0 220 220">
-              <defs>
-                <linearGradient id="stageMoonGrad" x1="20%" y1="15%" x2="82%" y2="85%">
-                  <stop offset="0%" stop-color="#F7E3C9"/>
-                  <stop offset="56%" stop-color="#E2A86B"/>
-                  <stop offset="100%" stop-color="#B0743E"/>
-                </linearGradient>
-                <clipPath id="stageMoonClip">
-                  <circle cx="110" cy="110" r="52"/>
-                </clipPath>
-              </defs>
-              <circle cx="110" cy="110" r="92" fill="none" stroke="rgba(242, 239, 233, 0.08)" stroke-width="1.5"/>
-              <circle id="moonProgressArc" cx="110" cy="110" r="92" fill="none" stroke="#E2A86B" stroke-opacity="0.72" stroke-width="2.4" stroke-linecap="round" transform="rotate(-90 110 110)"/>
-              <circle cx="110" cy="110" r="52" fill="url(#stageMoonGrad)" opacity="0.22"/>
-              <g clip-path="url(#stageMoonClip)">
-                <circle cx="110" cy="110" r="52" fill="url(#stageMoonGrad)"/>
-                <circle id="moonShadowDisc" cx="92" cy="107" r="53" fill="#0D1016"/>
-              </g>
-            </svg>
-          </div>
+          <div id="emblemWrap" class="moon-ring-wrap" aria-hidden="true"></div>
 
-          <p class="stage-lead" data-i18n="reclaimingLead">夺回自己的静谧时光</p>
+          <p id="stageLeadText" class="stage-lead">夺回自己的静谧时光</p>
           <h1 class="day-counter" aria-live="polite">
             <span id="currentDaysNum" class="day-number">0</span>
             <span id="currentDaysUnit" class="day-unit" data-i18n="dayUnit">天</span>
@@ -117,7 +101,7 @@
 
         <!-- 单一高优主行动按钮 -->
         <div class="primary-action-block">
-          <button id="goSosBtn" class="btn-primary-amber" type="button" data-i18n="ctaSos">
+          <button id="goSosBtn" class="btn-primary-accent" type="button" data-i18n="ctaSos">
             深夜急救 · 帮我忍住
           </button>
           <div class="secondary-links-row">
@@ -137,10 +121,10 @@
             <h2 data-i18n="moodHeading">今晚状态如何</h2>
             <span id="moodStatusText" class="section-meta"></span>
           </div>
-          <div id="moodSegment" class="segmented-control" role="radiogroup" aria-label="今日情绪签到"></div>
+          <div id="moodSegment" class="segmented-control mood-segment" role="radiogroup" aria-label="今日情绪签到"></div>
         </section>
 
-        <!-- 月相里程碑轨道 -->
+        <!-- 重建里程碑轨道 -->
         <section class="section-block">
           <div class="section-head">
             <h2 data-i18n="milestoneHeading">自我重建阶梯</h2>
@@ -170,16 +154,20 @@
           </div>
 
           <div class="breath-controls">
-            <button id="breathToggleBtn" class="btn-primary-amber" type="button" data-i18n="breathStart">
+            <button id="breathToggleBtn" class="btn-primary-accent" type="button" data-i18n="breathStart">
               开始 90 秒 4-7-8 呼吸
             </button>
             <div class="secondary-links-row">
+              <button id="breathResetBtn" class="text-action-btn" type="button" data-i18n="breathReset">
+                重置 90 秒
+              </button>
+              <span class="dot-sep" aria-hidden="true">·</span>
               <button id="breathSoundBtn" class="text-action-btn" type="button" aria-pressed="false" data-i18n="soundOff">
                 柔和节拍音：关
               </button>
               <span class="dot-sep" aria-hidden="true">·</span>
               <button id="markUrgeWinBtn" class="text-action-btn text-action-calm" type="button" data-i18n="markWin">
-                浪头过去了，记我忍住 1 次
+                记我忍住 1 次
               </button>
             </div>
           </div>
@@ -241,7 +229,7 @@
         </form>
       </section>
 
-      <!-- ==================== TAB 4：档案（3:4 战报海报 + 历史征程 + 备份） ==================== -->
+      <!-- ==================== TAB 4：档案（3:4 战报海报 + 历史征程 + 设置与重置） ==================== -->
       <section id="panelArchive" class="tab-panel" data-panel="archive" hidden>
         <!-- 3:4 脱敏战报海报工坊 -->
         <section class="section-block first-section">
@@ -256,7 +244,7 @@
             <canvas id="posterCanvas" width="1080" height="1440" aria-label="3:4 断联战报海报预览"></canvas>
           </div>
 
-          <button id="downloadPosterBtn" class="btn-primary-amber" type="button" data-i18n="downloadPoster">
+          <button id="downloadPosterBtn" class="btn-primary-accent" type="button" data-i18n="downloadPoster">
             保存高清 PNG 海报（1080×1440）
           </button>
           <div class="secondary-links-row">
@@ -278,8 +266,8 @@
           <ul id="archiveList" class="plain-list"></ul>
         </section>
 
-        <!-- 旅程设置与本地数据保险箱 -->
-        <section class="section-block">
+        <!-- 旅程设置、本地备份与彻底重置 -->
+        <section id="settingsAnchor" class="section-block">
           <div class="section-head">
             <h2 data-i18n="vaultHeading">本地设置与数据备份</h2>
             <span class="section-meta" data-i18n="localOnlyTag">纯本机存储</span>
@@ -300,14 +288,15 @@
             <button id="saveSettingsBtn" class="btn-subtle-submit" type="button" data-i18n="saveSettings">保存设置</button>
             <button id="exportBackupBtn" class="text-link-btn" type="button" data-i18n="exportBackup">导出 JSON 备份</button>
             <button id="importBackupBtn" class="text-link-btn" type="button" data-i18n="importBackup">导入恢复</button>
+            <button id="openResetAllSheetBtn" class="text-link-btn text-action-danger" type="button" data-i18n="resetAllBtn">重置全部记录</button>
             <input id="importFileInput" type="file" accept="application/json,.json" hidden>
           </div>
         </section>
       </section>
 
-      <!-- 全局页面底部版本信息与防缓存更新入口（全 Tab 底部均清晰可见） -->
+      <!-- 全局页面底部版本信息与防缓存更新入口 -->
       <footer class="app-footer">
-        <span id="appVersionText">微光 nocnt · v1.0.3</span>
+        <span id="appVersionText">微光 · v2.0.0</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <button id="forceUpdateBtn" class="footer-update-btn" type="button" data-i18n="forceUpdate">更新版本</button>
       </footer>
@@ -348,7 +337,7 @@
     </nav>
   </div>
 
-  <!-- 底部轻量抽屉（用于记一次偷看 / 归档一次真联系） -->
+  <!-- 底部轻量抽屉（记一次偷看 / 归档一次真联系 / 彻底清空重置全部记录） -->
   <div id="sheetBackdrop" class="sheet-backdrop" hidden>
     <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="sheet-head">
@@ -363,7 +352,7 @@
           <span data-i18n="lurkNoteLabel">刚才是什么触发了你（选填）</span>
           <input id="lurkNoteInput" type="text" maxlength="120" placeholder="例如：睡前刷朋友圈顺手点进去了">
         </label>
-        <button type="submit" class="btn-primary-amber" data-i18n="confirmLurkBtn">记一次偷看（保留主连胜）</button>
+        <button type="submit" class="btn-primary-accent" data-i18n="confirmLurkBtn">记一次偷看（保留主连胜）</button>
       </form>
 
       <!-- 真联系归档表单 -->
@@ -378,6 +367,38 @@
         </label>
         <button type="submit" class="btn-danger-outline" data-i18n="confirmRelapseBtn">归档本段历程并重新启程</button>
       </form>
+
+      <!-- 彻底清空全部数据重置表单 -->
+      <form id="resetAllForm" class="sheet-form" hidden>
+        <button type="submit" class="btn-danger-outline" data-i18n="confirmResetAllBtn">确认清空全部记录并从 0 开始</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6 套高定版本画廊抽屉（原版深夜微光 + 5 套小红书女性向高定版） -->
+  <div id="themeModalBackdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet theme-gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="themeGalleryTitle">
+      <div class="sheet-head">
+        <h2 id="themeGalleryTitle" data-i18n="themeGalleryTitle">选择氛围版本（共 6 套）</h2>
+        <button id="closeThemeModalBtn" class="text-link-btn" type="button" data-i18n="closeBtn">关闭</button>
+      </div>
+      <p class="section-desc" data-i18n="themeGallerySub">切换版本会同步更换全站配色、主屏动态图腾、治愈语录与 3:4 战报海报画风，记录完整保留。</p>
+      <div id="themeGrid" class="theme-grid" role="radiogroup" aria-label="视觉版本选择"></div>
+    </div>
+  </div>
+
+  <!-- 微信/iOS 长按存图兼容弹窗 -->
+  <div id="posterModalBackdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet poster-save-sheet" role="dialog" aria-modal="true" aria-labelledby="posterSaveTitle">
+      <div class="sheet-head">
+        <h2 id="posterSaveTitle" data-i18n="posterSaveTitle">高清脱敏海报已生成</h2>
+        <button id="closePosterModalBtn" class="text-link-btn" type="button" data-i18n="closeBtn">关闭</button>
+      </div>
+      <p class="section-desc" data-i18n="posterSaveHint">手机或微信里请直接长按下方图片保存到相册，电脑端可点击下方按钮下载。</p>
+      <div class="poster-img-wrap">
+        <img id="posterSavedImg" alt="3:4 断联战报高清海报">
+      </div>
+      <a id="posterDirectDownloadLink" class="btn-primary-accent poster-dl-link" download="nocnt-poster.png" data-i18n="posterDirectDl">下载 PNG 原图</a>
     </div>
   </div>
 
@@ -396,29 +417,14 @@
       <p id="camoStatus" class="camo-status" data-i18n="camoIdle">保持专注，减少外界干扰</p>
       <div class="camo-actions">
         <button id="camoToggleBtn" class="btn-subtle-submit" type="button" data-i18n="camoStart">开始专注</button>
-        <button id="camoResetBtn" class="text-link-btn" type="button" data-i18n="camoReset">重置</button>
+        <button id="camoResetBtn" class="btn-camo-reset" type="button" data-i18n="camoReset">重置</button>
       </div>
     </div>
   </div>
 
-  <!-- 微信/iOS 长按存图兼容弹窗（下载海报时自动提供长按保存入口） -->
-  <div id="posterModalBackdrop" class="sheet-backdrop" hidden>
-    <div class="bottom-sheet poster-save-sheet" role="dialog" aria-modal="true" aria-labelledby="posterSaveTitle">
-      <div class="sheet-head">
-        <h2 id="posterSaveTitle" data-i18n="posterSaveTitle">高清脱敏海报已生成</h2>
-        <button id="closePosterModalBtn" class="text-link-btn" type="button" data-i18n="closeBtn">关闭</button>
-      </div>
-      <p class="section-desc" data-i18n="posterSaveHint">手机或微信里请直接长按下方图片保存到相册，电脑端可点击下方按钮下载。</p>
-      <div class="poster-img-wrap">
-        <img id="posterSavedImg" alt="3:4 断联战报高清海报">
-      </div>
-      <a id="posterDirectDownloadLink" class="btn-primary-amber poster-dl-link" download="nocnt-poster.png" data-i18n="posterDirectDl">下载 PNG 原图</a>
-    </div>
-  </div>
-
-  <!-- 轻提示 Toast -->
+  <!-- 轻提示 Toast（高于所有弹层与伪装壳） -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="./app.js?v=1.0.3"></script>
+  <script type="module" src="./app.js?v=2.0.0"></script>
 </body>
 </html>

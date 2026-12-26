@@ -1,15 +1,16 @@
-// 微光 nocnt · 网络优先离线兜底 Service Worker（避免手机/微信死锁旧版 JS）
-const CACHE_NAME = 'nocnt-still-light-v1.0.3';
+// 微光 v2.0.0 · 网络优先离线兜底 Service Worker
+const CACHE_NAME = 'nocnt-still-light-v2.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.0.3',
-  './app.js?v=1.0.3',
-  './manifest.json?v=1.0.3',
-  './icon.svg?v=1.0.3',
-  './apple-touch-icon.png?v=1.0.3',
+  './styles.css?v=2.0.0',
+  './app.js?v=2.0.0',
+  './manifest.json?v=2.0.0',
+  './icon.svg?v=2.0.0',
+  './apple-touch-icon.png?v=2.0.0',
   './icon-192.png',
   './icon-512.png',
+  './core/themes.js',
   './core/nocnt-engine.js',
   './core/poster-renderer.js'
 ];
@@ -34,7 +35,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 全部同源静态资源采用网络优先，联网必得最新版，断网无缝回退缓存
   event.respondWith(
     fetch(req)
       .then((res) => {

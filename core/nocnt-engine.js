@@ -1,7 +1,7 @@
 // 微光 nocnt · 纯 JS 核心状态引擎（零 DOM / 零浏览器依赖，可直接被原生微信小程序零改动复用）
 // 架构原则：所有计算基于严格 UTC epoch 毫秒时间戳，杜绝跨时区或跨午夜漂移。
 
-export const ENGINE_VERSION = '1.0.3';
+export const ENGINE_VERSION = '2.0.0';
 export const STORAGE_SCHEMA_VERSION = 1;
 export const MS_PER_SECOND = 1000;
 export const MS_PER_MINUTE = 60 * 1000;
@@ -218,6 +218,29 @@ export const CRISIS_HELP_RESOURCES = {
 };
 
 /**
+ * 兼容全端（含 iOS Safari / 微信 WebView）严格解析本地 datetime-local 字符串（YYYY-MM-DDTHH:mm）
+ */
+export function parseLocalDateTimeString(value) {
+  const m = String(value || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!m) return NaN;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hour = Number(m[4]);
+  const minute = Number(m[5]);
+  const second = m[6] ? Number(m[6]) : 0;
+  const date = new Date(year, month - 1, day, hour, minute, second, 0);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return NaN;
+  }
+  return date.getTime();
+}
+
+/**
  * 格式化本地日期键 YYYY-MM-DD（支持传入 timezoneOffsetMinutes 便于确定性单元测试）
  */
 export function formatDateKey(timestampMs, timezoneOffsetMinutes = null) {
@@ -274,15 +297,19 @@ export function createInitialState({
   nowMs = Date.now(),
   lang = 'zh',
   alias = '',
-  startMs = null
+  startMs = null,
+  themeId = 'midnight'
 } = {}) {
   const normalizedLang = lang === 'en' ? 'en' : 'zh';
   const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
   const safeStart = Number.isFinite(startMs) ? Math.min(Math.floor(startMs), safeNow) : safeNow;
+  const validThemes = new Set(['midnight', 'camellia', 'seamist', 'matcha', 'velvet', 'editorial']);
+  const safeTheme = validThemes.has(themeId) ? themeId : 'midnight';
 
   return {
     schemaVersion: STORAGE_SCHEMA_VERSION,
     lang: normalizedLang,
+    themeId: safeTheme,
     alias: sanitizeText(alias, 24),
     // 当前正在进行的断联起始毫秒时间戳
     currentStreakStartMs: safeStart,
@@ -626,6 +653,34 @@ export function switchLanguage(state, nextLang, nowMs = Date.now()) {
 }
 
 /**
+ * 切换视觉主题版本（保留全部用户记录）
+ */
+export function setTheme(state, themeId, nowMs = Date.now()) {
+  const validThemes = new Set(['midnight', 'camellia', 'seamist', 'matcha', 'velvet', 'editorial']);
+  const safeTheme = validThemes.has(themeId) ? themeId : 'midnight';
+  const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  return {
+    ...state,
+    themeId: safeTheme,
+    updatedAt: safeNow
+  };
+}
+
+/**
+ * 彻底清空全部历史、偷看与计数，保留语言与主题偏好并从此刻全新开始
+ */
+export function resetAllData(state, nowMs = Date.now()) {
+  const safeNow = Number.isFinite(nowMs) ? Math.floor(nowMs) : Date.now();
+  return createInitialState({
+    nowMs: safeNow,
+    lang: state?.lang === 'en' ? 'en' : 'zh',
+    themeId: state?.themeId || 'midnight',
+    alias: '',
+    startMs: safeNow
+  });
+}
+
+/**
  * 导出标准 JSON 备份载荷（带签名标识与版本，解决无账号换机丢数据痛点）
  */
 export function exportBackupPayload(state, nowMs = Date.now()) {
@@ -669,6 +724,7 @@ export function importBackupPayload(rawJson, nowMs = Date.now()) {
   const base = createInitialState({
     nowMs: safeNow,
     lang: incoming.lang === 'en' ? 'en' : 'zh',
+    themeId: incoming.themeId || 'midnight',
     alias: incoming.alias || '',
     startMs: Math.min(startMs, safeNow)
   });

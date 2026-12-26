@@ -1,4 +1,4 @@
-// 微光 nocnt · 类小程序前端主控制器（纯原生 ESM，零第三方依赖，XSS 免疫）
+// 微光 v2.0.0 · 6 套小红书女性向高定版本 + 全手机端适配前端主控制器（纯原生 ESM，XSS 免疫）
 import {
   ENGINE_VERSION,
   MILESTONES,
@@ -16,11 +16,15 @@ import {
   removeRedFlag,
   recordMoodCheckin,
   switchLanguage,
+  setTheme,
+  resetAllData,
+  parseLocalDateTimeString,
   detectCrisisRisk,
   exportBackupPayload,
   importBackupPayload,
   generateShareCopy
 } from './core/nocnt-engine.js';
+import { THEMES, getThemeById } from './core/themes.js';
 import { POSTER_STYLES, renderPosterToCanvas } from './core/poster-renderer.js';
 
 const STORAGE_KEY = 'nocnt_still_light_state_v1';
@@ -28,8 +32,9 @@ const STORAGE_KEY = 'nocnt_still_light_state_v1';
 // 中英双语文案字典（严格零 em-dash）
 const I18N = {
   zh: {
-    brandTitle: '微光 · nocnt',
-    reclaimingLead: '夺回自己的静谧时光',
+    themeBtnLabel: '6套版本',
+    themeGalleryTitle: '选择氛围版本（共 6 套）',
+    themeGallerySub: '切换版本会同步更换全站配色、主屏动态图腾、治愈语录与 3:4 战报海报画风，记录完整保留。',
     dayUnit: '天',
     metricSober: '累计清醒天数',
     metricLurk: '偷看日·不清零',
@@ -44,9 +49,10 @@ const I18N = {
     breathReady: '准备就绪',
     breathStart: '开始 90 秒 4-7-8 呼吸',
     breathStop: '暂停呼吸',
+    breathReset: '重置 90 秒',
     soundOff: '柔和节拍音：关',
     soundOn: '柔和节拍音：开',
-    markWin: '浪头过去了，记我忍住 1 次',
+    markWin: '记我忍住 1 次',
     redFlagHeading: '清醒时留给自己的提醒',
     nextRedFlag: '换一条',
     manageRedFlags: '添加或管理我的醒脑清单',
@@ -71,6 +77,7 @@ const I18N = {
     saveSettings: '保存设置',
     exportBackup: '导出 JSON 备份',
     importBackup: '导入恢复',
+    resetAllBtn: '重置全部记录',
     forceUpdate: '更新版本',
     tabHome: '守夜',
     tabSos: '急诊',
@@ -86,13 +93,13 @@ const I18N = {
     relapseTriggerLabel: '这次触发点是什么',
     relapseNoteLabel: '留给下一次自己的提醒（选填）',
     confirmRelapseBtn: '归档本段历程并重新启程',
+    confirmResetAllBtn: '确认清空全部记录并从 0 开始',
     camoIdle: '保持专注，减少外界干扰',
     camoRunning: '专注进行中',
     camoStart: '开始专注',
     camoPause: '暂停',
     camoReset: '重置',
     defaultAlias: '那个人',
-    phaseInitScience: '把今晚的静默当成第一块基石。你不需要立刻想通一切，只要今晚不发那条消息就够了。',
     inhale: '缓缓吸气',
     hold: '轻轻屏息',
     exhale: '慢慢吐气',
@@ -102,11 +109,14 @@ const I18N = {
     lurkSheetTitle: '记一次偷看主页',
     lurkSheetDesc: '手滑点开朋友圈或主页是人之常情，这不会清零你的断联主天数。记下来，只是帮自己看清下一次的触发点。',
     relapseSheetTitle: '归档本段旅程并重新启程',
-    relapseSheetDesc: '反复不代表前功尽弃。你已经守住的清醒天数会永久计入累计清醒总天数，不会归零消失。'
+    relapseSheetDesc: '反复不代表前功尽弃。你已经守住的清醒天数会永久计入累计清醒总天数，不会归零消失。',
+    resetAllSheetTitle: '清空全部记录并重新开始',
+    resetAllSheetDesc: '此操作会清空本机的断联计时、偷看天数、历史归档与焚毁次数，并从此刻重新记为第 0 天（保留当前主题风格）。建议先导出 JSON 备份。'
   },
   en: {
-    brandTitle: 'nocnt · still light',
-    reclaimingLead: 'Reclaiming your quiet days',
+    themeBtnLabel: '6 Themes',
+    themeGalleryTitle: 'Choose an Atmosphere (6 Editions)',
+    themeGallerySub: 'Switching updates palette, live emblem, copy tone, and 3:4 milestone poster while keeping all logs intact.',
     dayUnit: 'days',
     metricSober: 'Total sober days',
     metricLurk: 'Lurk days (no reset)',
@@ -121,9 +131,10 @@ const I18N = {
     breathReady: 'Ready',
     breathStart: 'Start 90s 4-7-8 breathing',
     breathStop: 'Pause',
+    breathReset: 'Reset 90s',
     soundOff: 'Soft pulse audio: Off',
     soundOn: 'Soft pulse audio: On',
-    markWin: 'Wave passed, log +1 win',
+    markWin: 'Log +1 win',
     redFlagHeading: 'Notes left by your clear self',
     nextRedFlag: 'Another',
     manageRedFlags: 'Add or edit your red flags list',
@@ -148,6 +159,7 @@ const I18N = {
     saveSettings: 'Save changes',
     exportBackup: 'Export JSON backup',
     importBackup: 'Import backup',
+    resetAllBtn: 'Reset all data',
     forceUpdate: 'Refresh version',
     tabHome: 'Watch',
     tabSos: 'SOS',
@@ -163,13 +175,13 @@ const I18N = {
     relapseTriggerLabel: 'What triggered reaching out',
     relapseNoteLabel: 'A gentle note for next time (optional)',
     confirmRelapseBtn: 'Archive run & start fresh',
+    confirmResetAllBtn: 'Confirm clear all data & restart',
     camoIdle: 'Stay present and minimize distractions',
     camoRunning: 'Focus session active',
     camoStart: 'Start focus',
     camoPause: 'Pause',
     camoReset: 'Reset',
     defaultAlias: 'Them',
-    phaseInitScience: 'Treat tonight as your first quiet foundation. You do not have to solve everything tonight; simply keep the boundary.',
     inhale: 'Inhale slowly',
     hold: 'Hold gently',
     exhale: 'Exhale long',
@@ -179,11 +191,13 @@ const I18N = {
     lurkSheetTitle: 'Log a profile peek (Lurk)',
     lurkSheetDesc: 'Checking their profile happens. It will not reset your primary no-contact streak; logging it simply builds awareness.',
     relapseSheetTitle: 'Archive run and restart gently',
-    relapseSheetDesc: 'A relapse never erases the days you earned. Your previous sober days stay permanently inside your lifetime total.'
+    relapseSheetDesc: 'A relapse never erases the days you earned. Your previous sober days stay permanently inside your lifetime total.',
+    resetAllSheetTitle: 'Clear all local records and restart',
+    resetAllSheetDesc: 'This clears your timer, lurk logs, archived runs, and burn counts back to Day 0 while keeping your selected theme.'
   }
 };
 
-// 状态与运行时句柄（严禁在 let state 完成初始化前写入，避免 TDZ 崩溃）
+// 状态与运行时句柄（严禁在声明完成前写入 state）
 let state = null;
 let activeTab = 'home';
 let activePosterStyle = 'moonlight';
@@ -209,6 +223,10 @@ let emberAnimId = null;
 
 // DOM 缓存
 const els = {
+  metaThemeColor: document.getElementById('metaThemeColor'),
+  brandWordmark: document.getElementById('brandWordmark'),
+  themeGalleryBtn: document.getElementById('themeGalleryBtn'),
+  themeTriggerText: document.getElementById('themeTriggerText'),
   langToggleBtn: document.getElementById('langToggleBtn'),
   camouflageBtn: document.getElementById('camouflageBtn'),
   quickSettingsBtn: document.getElementById('quickSettingsBtn'),
@@ -218,11 +236,12 @@ const els = {
   crisisHotlines: document.getElementById('crisisHotlines'),
   closeCrisisBtn: document.getElementById('closeCrisisBtn'),
 
+  mainViewport: document.querySelector('.main-viewport'),
   panels: document.querySelectorAll('.tab-panel'),
   tabButtons: document.querySelectorAll('.tab-item'),
 
-  moonProgressArc: document.getElementById('moonProgressArc'),
-  moonShadowDisc: document.getElementById('moonShadowDisc'),
+  emblemWrap: document.getElementById('emblemWrap'),
+  stageLeadText: document.getElementById('stageLeadText'),
   currentDaysNum: document.getElementById('currentDaysNum'),
   currentDaysUnit: document.getElementById('currentDaysUnit'),
   liveClock: document.getElementById('liveClock'),
@@ -244,6 +263,7 @@ const els = {
   breathCue: document.getElementById('breathCue'),
   breathTimer: document.getElementById('breathTimer'),
   breathToggleBtn: document.getElementById('breathToggleBtn'),
+  breathResetBtn: document.getElementById('breathResetBtn'),
   breathSoundBtn: document.getElementById('breathSoundBtn'),
   markUrgeWinBtn: document.getElementById('markUrgeWinBtn'),
   featuredRedFlag: document.getElementById('featuredRedFlag'),
@@ -269,11 +289,13 @@ const els = {
   copyShareCopyBtn: document.getElementById('copyShareCopyBtn'),
   longestStreakMeta: document.getElementById('longestStreakMeta'),
   archiveList: document.getElementById('archiveList'),
+  settingsAnchor: document.getElementById('settingsAnchor'),
   startDateInput: document.getElementById('startDateInput'),
   aliasInput: document.getElementById('aliasInput'),
   saveSettingsBtn: document.getElementById('saveSettingsBtn'),
   exportBackupBtn: document.getElementById('exportBackupBtn'),
   importBackupBtn: document.getElementById('importBackupBtn'),
+  openResetAllSheetBtn: document.getElementById('openResetAllSheetBtn'),
   importFileInput: document.getElementById('importFileInput'),
   appVersionText: document.getElementById('appVersionText'),
   forceUpdateBtn: document.getElementById('forceUpdateBtn'),
@@ -287,13 +309,16 @@ const els = {
   relapseForm: document.getElementById('relapseForm'),
   relapseTriggerSelect: document.getElementById('relapseTriggerSelect'),
   relapseNoteInput: document.getElementById('relapseNoteInput'),
+  resetAllForm: document.getElementById('resetAllForm'),
+
+  themeModalBackdrop: document.getElementById('themeModalBackdrop'),
+  closeThemeModalBtn: document.getElementById('closeThemeModalBtn'),
+  themeGrid: document.getElementById('themeGrid'),
 
   posterModalBackdrop: document.getElementById('posterModalBackdrop'),
   closePosterModalBtn: document.getElementById('closePosterModalBtn'),
   posterSavedImg: document.getElementById('posterSavedImg'),
   posterDirectDownloadLink: document.getElementById('posterDirectDownloadLink'),
-
-  mainViewport: document.querySelector('.main-viewport'),
 
   camouflageLayer: document.getElementById('camouflageLayer'),
   camoTitle: document.getElementById('camoTitle'),
@@ -311,19 +336,44 @@ function t(key) {
   return dict[key] ?? key;
 }
 
+function getRequestedUrlTheme() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const candidate = params.get('theme');
+    if (candidate && THEMES.some((th) => th.id === candidate)) {
+      return candidate;
+    }
+  } catch {
+    // 忽略 URL 解析异常
+  }
+  return null;
+}
+
 function loadState() {
+  const urlTheme = getRequestedUrlTheme();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Number.isFinite(parsed.currentStreakStartMs)) {
-        return parsed;
+        const merged = {
+          ...parsed,
+          themeId: urlTheme || parsed.themeId || 'midnight'
+        };
+        if (urlTheme && parsed.themeId !== urlTheme) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        }
+        return merged;
       }
     }
   } catch {
-    // 本地存储异常时安全回退全新状态
+    // 本地存储异常时安全回退
   }
-  const initial = createInitialState({ nowMs: Date.now(), lang: 'zh' });
+  const initial = createInitialState({
+    nowMs: Date.now(),
+    lang: 'zh',
+    themeId: urlTheme || 'midnight'
+  });
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
   } catch {
@@ -365,6 +415,109 @@ function formatReadableDate(epochMs) {
 }
 
 /**
+ * 同步当前视觉主题至 DOM 根节点与浏览器状态栏颜色
+ */
+function applyTheme(themeId) {
+  const theme = getThemeById(themeId);
+  document.documentElement.setAttribute('data-theme', theme.id);
+  if (els.metaThemeColor) {
+    els.metaThemeColor.setAttribute('content', theme.poster.bgTop);
+  }
+  const isEn = state.lang === 'en';
+  els.brandWordmark.textContent = isEn ? theme.enBrand : theme.zhBrand;
+  els.stageLeadText.textContent = isEn ? theme.enLead : theme.zhLead;
+  els.themeTriggerText.textContent = isEn ? theme.enName : theme.zhName;
+  document.title = isEn ? `${theme.enBrand} · No Contact Tracker` : `${theme.zhBrand} · 情感断联与冲动熔断`;
+}
+
+/**
+ * 根据当前主题绘制主屏专属动态 SVG 图腾（6 套版本一版一图腾）
+ */
+function renderMainEmblem(theme, illumination) {
+  const ratio = Math.max(0.06, Math.min(1, illumination || 0.12));
+  const p = theme.poster;
+  const circumference = 2 * Math.PI * 92;
+  const dash = `${(circumference * ratio).toFixed(1)} ${circumference.toFixed(1)}`;
+
+  let innerMarkup = '';
+  if (theme.emblem === 'camellia') {
+    const petals = [0, 60, 120, 180, 240, 300]
+      .map(
+        (deg) =>
+          `<ellipse cx="110" cy="84" rx="19" ry="30" fill="url(#emblemGrad)" opacity="0.86" transform="rotate(${deg} 110 110)"/>`
+      )
+      .join('');
+    innerMarkup = `${petals}<circle cx="110" cy="110" r="11" fill="${p.bgTop}" stroke="${p.accentDeep}" stroke-width="2.4"/>`;
+  } else if (theme.emblem === 'ripple') {
+    innerMarkup = `
+      <circle cx="110" cy="110" r="54" fill="none" stroke="${p.accentColor}" stroke-opacity="0.28" stroke-width="1.8"/>
+      <circle cx="110" cy="110" r="38" fill="none" stroke="${p.accentColor}" stroke-opacity="0.52" stroke-width="2.2"/>
+      <circle cx="110" cy="110" r="22" fill="none" stroke="${p.accentColor}" stroke-opacity="0.78" stroke-width="2.4"/>
+      <circle cx="110" cy="110" r="9" fill="${p.accentColor}"/>
+    `;
+  } else if (theme.emblem === 'leaf') {
+    innerMarkup = `
+      <path d="M110 58 Q162 96 110 162 Q58 96 110 58 Z" fill="url(#emblemGrad)"/>
+      <path d="M110 74 L110 148" stroke="${p.bgTop}" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M110 100 L124 89 M110 118 L96 107" stroke="${p.bgTop}" stroke-width="1.6" stroke-linecap="round"/>
+    `;
+  } else if (theme.emblem === 'vinyl') {
+    innerMarkup = `
+      <circle cx="110" cy="110" r="56" fill="#180B11" stroke="rgba(232,207,168,0.22)" stroke-width="1.5"/>
+      <circle cx="110" cy="110" r="46" fill="none" stroke="rgba(232,207,168,0.22)" stroke-width="1.2"/>
+      <circle cx="110" cy="110" r="36" fill="none" stroke="rgba(232,207,168,0.22)" stroke-width="1.2"/>
+      <circle cx="110" cy="110" r="19" fill="url(#emblemGrad)"/>
+      <circle cx="110" cy="110" r="5" fill="${p.bgTop}"/>
+    `;
+  } else if (theme.emblem === 'dial') {
+    const ticks = Array.from({ length: 12 }, (_, idx) => {
+      const ang = (idx * Math.PI * 2) / 12;
+      const rIn = idx % 3 === 0 ? 40 : 46;
+      const rOut = 54;
+      const x1 = (110 + Math.cos(ang) * rIn).toFixed(1);
+      const y1 = (110 + Math.sin(ang) * rIn).toFixed(1);
+      const x2 = (110 + Math.cos(ang) * rOut).toFixed(1);
+      const y2 = (110 + Math.sin(ang) * rOut).toFixed(1);
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${p.numberColor}" stroke-width="${idx % 3 === 0 ? 2 : 1.2}"/>`;
+    }).join('');
+    innerMarkup = `
+      <circle cx="110" cy="110" r="54" fill="none" stroke="${p.numberColor}" stroke-width="1.6"/>
+      ${ticks}
+      <circle cx="110" cy="110" r="15" fill="${p.accentColor}"/>
+    `;
+  } else {
+    const offset = 52 * (0.28 + ratio * 1.72);
+    const shadowCircle = ratio >= 0.98
+      ? ''
+      : `<circle cx="${(110 - offset).toFixed(1)}" cy="107" r="53" fill="${p.maskCutColor}"/>`;
+    innerMarkup = `
+      <clipPath id="emblemMoonClip"><circle cx="110" cy="110" r="52"/></clipPath>
+      <circle cx="110" cy="110" r="52" fill="url(#emblemGrad)" opacity="0.22"/>
+      <g clip-path="url(#emblemMoonClip)">
+        <circle cx="110" cy="110" r="52" fill="url(#emblemGrad)"/>
+        ${shadowCircle}
+      </g>
+    `;
+  }
+
+  // 图腾 SVG 完全来自内部静态常量（零用户输入拼接）
+  els.emblemWrap.innerHTML = `
+    <svg class="moon-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+      <defs>
+        <linearGradient id="emblemGrad" x1="20%" y1="15%" x2="82%" y2="85%">
+          <stop offset="0%" stop-color="${p.accentLight}"/>
+          <stop offset="56%" stop-color="${p.accentColor}"/>
+          <stop offset="100%" stop-color="${p.accentDeep}"/>
+        </linearGradient>
+      </defs>
+      <circle cx="110" cy="110" r="92" fill="none" stroke="${p.dividerColor}" stroke-width="1.6"/>
+      <circle cx="110" cy="110" r="92" fill="none" stroke="${p.accentColor}" stroke-opacity="0.82" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${dash}" transform="rotate(-90 110 110)"/>
+      ${innerMarkup}
+    </svg>
+  `;
+}
+
+/**
  * 心理危机词非临床护栏检查
  */
 function checkCrisisGuardrail(text) {
@@ -389,20 +542,23 @@ function checkCrisisGuardrail(text) {
 }
 
 /**
- * 同步界面全部静态双语标签
+ * 同步界面全部静态双语标签与当前主题
  */
 function applyTranslations() {
   const isEn = state.lang === 'en';
+  const theme = getThemeById(state.themeId);
   document.documentElement.lang = isEn ? 'en' : 'zh-CN';
   els.langToggleBtn.textContent = isEn ? '中文' : 'EN';
   els.appVersionText.textContent = isEn
-    ? `nocnt still light · v${ENGINE_VERSION}`
-    : `微光 nocnt · v${ENGINE_VERSION}`;
+    ? `${theme.enBrand} · v${ENGINE_VERSION}`
+    : `${theme.zhBrand} · v${ENGINE_VERSION}`;
 
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     const key = node.getAttribute('data-i18n');
     if (key) node.textContent = t(key);
   });
+
+  applyTheme(state.themeId);
 
   els.redFlagInput.placeholder = isEn
     ? 'Write one clear truth you never want to forget'
@@ -424,7 +580,6 @@ function applyTranslations() {
   els.camoToggleBtn.textContent = camoRunning ? t('camoPause') : t('camoStart');
   els.camoStatus.textContent = camoRunning ? t('camoRunning') : t('camoIdle');
 
-  // 填充破戒归档下拉选项
   els.relapseTriggerSelect.textContent = '';
   for (const item of RELAPSE_TRIGGERS) {
     const opt = document.createElement('option');
@@ -435,10 +590,12 @@ function applyTranslations() {
 }
 
 /**
- * 渲染主屏时钟、月相光环、双轨指标与里程碑
+ * 渲染主屏计数、主题图腾、双轨指标与里程碑
  */
 function renderHomeMetrics(metrics) {
   const isEn = state.lang === 'en';
+  const theme = getThemeById(state.themeId);
+
   els.currentDaysNum.textContent = String(metrics.currentDays);
   els.currentDaysUnit.textContent = isEn
     ? metrics.currentDays === 1
@@ -450,33 +607,21 @@ function renderHomeMetrics(metrics) {
     ? `${pad2(metrics.currentHours)}h ${pad2(metrics.currentMinutes)}m ${pad2(metrics.currentSeconds)}s`
     : `${pad2(metrics.currentHours)} 时 ${pad2(metrics.currentMinutes)} 分 ${pad2(metrics.currentSeconds)} 秒`;
 
-  // 动态更新月相进度环与阴影偏移
-  const circumference = 2 * Math.PI * 92;
-  const ratio = Math.max(0.05, metrics.moonIllumination);
-  els.moonProgressArc.setAttribute('stroke-dasharray', `${(circumference * ratio).toFixed(1)} ${circumference.toFixed(1)}`);
+  renderMainEmblem(theme, metrics.moonIllumination);
 
-  if (metrics.moonIllumination >= 0.98) {
-    els.moonShadowDisc.setAttribute('opacity', '0');
-  } else {
-    els.moonShadowDisc.setAttribute('opacity', '1');
-    const offset = 52 * (0.28 + metrics.moonIllumination * 1.72);
-    els.moonShadowDisc.setAttribute('cx', (110 - offset).toFixed(1));
-  }
-
-  // 当前阶段科学短评
   if (metrics.currentMilestone) {
     const mCopy = isEn ? metrics.currentMilestone.en : metrics.currentMilestone.zh;
     els.phaseScienceNote.textContent = `${mCopy.phase} · ${mCopy.science}`;
   } else {
-    els.phaseScienceNote.textContent = t('phaseInitScience');
+    els.phaseScienceNote.textContent = isEn
+      ? 'Treat tonight as your first quiet foundation. You do not have to solve everything tonight; simply keep the boundary.'
+      : theme.zhInitNote;
   }
 
-  // 三列无套娃指标带
   els.metricTotalSober.textContent = String(metrics.totalSoberDays);
   els.metricLurkDays.textContent = String(metrics.lurkDaysCount);
   els.metricBurnCount.textContent = String(metrics.burnCount);
 
-  // 下一里程碑进度条
   if (metrics.nextMilestone) {
     const nextCopy = isEn ? metrics.nextMilestone.en : metrics.nextMilestone.zh;
     const remainDays = Math.max(1, metrics.nextMilestone.days - metrics.currentDays);
@@ -488,7 +633,6 @@ function renderHomeMetrics(metrics) {
   }
   els.milestoneFillBar.style.width = `${Math.round(metrics.nextMilestoneProgress * 100)}%`;
 
-  // 渲染 9 档里程碑列表
   els.milestoneList.textContent = '';
   for (const ms of MILESTONES) {
     const unlocked = metrics.currentDays >= ms.days;
@@ -515,6 +659,57 @@ function renderHomeMetrics(metrics) {
 
     li.append(daySpan, nameSpan, stateSpan);
     els.milestoneList.appendChild(li);
+  }
+}
+
+/**
+ * 渲染 6 套主题版本画廊抽屉
+ */
+function renderThemeGallery() {
+  const isEn = state.lang === 'en';
+  els.themeGrid.textContent = '';
+
+  for (const theme of THEMES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'theme-option';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('data-theme-id', theme.id);
+    btn.setAttribute('aria-checked', String(state.themeId === theme.id));
+
+    const swatches = document.createElement('div');
+    swatches.className = 'theme-swatches';
+    for (const color of theme.previewSwatch) {
+      const dot = document.createElement('span');
+      dot.className = 'swatch-dot';
+      dot.style.backgroundColor = color;
+      swatches.appendChild(dot);
+    }
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'theme-name';
+    nameEl.textContent = isEn ? theme.enName : theme.zhName;
+
+    const tagEl = document.createElement('span');
+    tagEl.className = 'theme-tag';
+    tagEl.textContent = isEn ? theme.enTagline : theme.zhTagline;
+
+    btn.append(swatches, nameEl, tagEl);
+    btn.addEventListener('click', () => {
+      const updated = setTheme(state, theme.id, Date.now());
+      persistState(updated);
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('theme', theme.id);
+        window.history.replaceState(null, '', nextUrl.toString());
+      } catch {
+        // 忽略受限环境 history 异常
+      }
+      els.themeModalBackdrop.hidden = true;
+      renderAll();
+      showToast(isEn ? `Switched to ${theme.enName}.` : `已切换至「${theme.zhName}」版本。`);
+    });
+    els.themeGrid.appendChild(btn);
   }
 }
 
@@ -616,8 +811,8 @@ function igniteAndBurnAll() {
   const totalChars = burnDrafts.reduce((sum, d) => sum + d.text.length, 0);
   const messageCount = burnDrafts.length;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const theme = getThemeById(state.themeId);
 
-  // 先为当前气泡施加燃烧消融态
   const bubbleNodes = Array.from(els.burnBubbles.querySelectorAll('.draft-bubble'));
   const stageRect = els.burnStage.getBoundingClientRect();
   const spawnBoxes = bubbleNodes.map((n) => {
@@ -633,7 +828,7 @@ function igniteAndBurnAll() {
   bubbleNodes.forEach((n) => n.classList.add('is-burning'));
 
   if (!reducedMotion && spawnBoxes.length > 0) {
-    launchEmberParticles(spawnBoxes);
+    launchEmberParticles(spawnBoxes, theme);
   }
 
   if (navigator.vibrate) {
@@ -660,9 +855,9 @@ function igniteAndBurnAll() {
 }
 
 /**
- * Canvas 暖琥珀火星粒子系统（轻量自清理，不留常驻循环）
+ * Canvas 粒子消融系统（自动匹配当前主题微光色盘）
  */
-function launchEmberParticles(boxes) {
+function launchEmberParticles(boxes, theme) {
   const canvas = els.emberCanvas;
   const rect = els.burnStage.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -673,8 +868,9 @@ function launchEmberParticles(boxes) {
   if (!ctx) return;
   ctx.scale(dpr, dpr);
 
+  const p = theme.poster;
+  const palette = [p.accentLight, p.accentColor, p.accentDeep, '#E2876B'];
   const particles = [];
-  const palette = ['#F6DFC2', '#E2A86B', '#D97B4A', '#C95B48'];
   for (const box of boxes) {
     const count = Math.min(85, Math.max(36, Math.floor(box.w * 0.25)));
     for (let i = 0; i < count; i += 1) {
@@ -683,8 +879,8 @@ function launchEmberParticles(boxes) {
         y: box.y + Math.random() * box.h,
         vx: (Math.random() - 0.5) * 1.3,
         vy: -0.9 - Math.random() * 2.4,
-        size: 1.4 + Math.random() * 2.6,
-        alpha: 0.75 + Math.random() * 0.25,
+        size: 1.5 + Math.random() * 2.6,
+        alpha: 0.78 + Math.random() * 0.22,
         decay: 0.013 + Math.random() * 0.015,
         color: palette[Math.floor(Math.random() * palette.length)]
       });
@@ -696,17 +892,17 @@ function launchEmberParticles(boxes) {
   function step() {
     ctx.clearRect(0, 0, rect.width, rect.height);
     let alive = 0;
-    for (const p of particles) {
-      if (p.alpha <= 0.02) continue;
+    for (const pt of particles) {
+      if (pt.alpha <= 0.02) continue;
       alive += 1;
-      p.x += p.vx + Math.sin(p.y * 0.05) * 0.35;
-      p.y += p.vy;
-      p.alpha -= p.decay;
+      pt.x += pt.vx + Math.sin(pt.y * 0.05) * 0.35;
+      pt.y += pt.vy;
+      pt.alpha -= pt.decay;
 
-      ctx.globalAlpha = Math.max(0, p.alpha);
-      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, pt.alpha);
+      ctx.fillStyle = pt.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -721,12 +917,11 @@ function launchEmberParticles(boxes) {
 }
 
 /**
- * 渲染档案页（3:4 脱敏海报、历史征程、设置回填）
+ * 渲染档案页（联动 6 套主题的 3:4 脱敏海报、历史征程、设置回填）
  */
 function renderArchive(metrics) {
   const isEn = state.lang === 'en';
 
-  // 海报风格分段控件
   els.posterStyleSegment.textContent = '';
   for (const s of POSTER_STYLES) {
     const btn = document.createElement('button');
@@ -742,12 +937,12 @@ function renderArchive(metrics) {
     els.posterStyleSegment.appendChild(btn);
   }
 
-  // 实时绘制 1080×1440 高清海报
   const ctx = els.posterCanvas.getContext('2d');
   if (ctx) {
     renderPosterToCanvas(ctx, metrics, {
       lang: state.lang,
-      styleId: activePosterStyle
+      styleId: activePosterStyle,
+      themeId: state.themeId
     });
   }
 
@@ -755,7 +950,6 @@ function renderArchive(metrics) {
     ? `Longest: ${metrics.longestStreakDays}d`
     : `最长连续 ${metrics.longestStreakDays} 天`;
 
-  // 历史征程列表
   els.archiveList.textContent = '';
   const archived = state.archivedStreaks || [];
   if (archived.length === 0) {
@@ -788,7 +982,6 @@ function renderArchive(metrics) {
     }
   }
 
-  // 同步设置输入框（仅在输入框未聚焦时更新，防止打断用户输入）
   if (document.activeElement !== els.startDateInput) {
     els.startDateInput.value = toLocalDateTimeInputValue(state.currentStreakStartMs);
   }
@@ -808,11 +1001,9 @@ function renderAll() {
   renderRedFlags();
   renderBurnRoom();
   renderArchive(metrics);
+  renderThemeGallery();
 }
 
-/**
- * 仅刷新每秒跳动时钟，保持主屏丝滑无重绘抖动
- */
 function tickClock() {
   const metrics = computeMetrics(state, Date.now());
   const isEn = state.lang === 'en';
@@ -822,9 +1013,6 @@ function tickClock() {
     : `${pad2(metrics.currentHours)} 时 ${pad2(metrics.currentMinutes)} 分 ${pad2(metrics.currentSeconds)} 秒`;
 }
 
-/**
- * 底部 4 Tab 切换
- */
 function switchTab(tabName) {
   activeTab = tabName;
   els.toast.hidden = true;
@@ -882,7 +1070,6 @@ function updateBreathVisual() {
     return;
   }
 
-  // 4-7-8 节律共 19 秒一轮：0..3 吸气，4..10 屏息，11..18 吐气
   const cyclePos = breathPhaseSec % 19;
   els.breathArena.classList.remove('phase-inhale', 'phase-hold', 'phase-exhale');
   if (cyclePos < 4) {
@@ -951,15 +1138,19 @@ function toggleBreathSession() {
 function openSheet(mode) {
   els.lurkForm.hidden = mode !== 'lurk';
   els.relapseForm.hidden = mode !== 'relapse';
+  els.resetAllForm.hidden = mode !== 'reset_all';
 
   if (mode === 'lurk') {
     els.sheetTitle.textContent = t('lurkSheetTitle');
     els.sheetDesc.textContent = t('lurkSheetDesc');
     els.lurkNoteInput.value = '';
-  } else {
+  } else if (mode === 'relapse') {
     els.sheetTitle.textContent = t('relapseSheetTitle');
     els.sheetDesc.textContent = t('relapseSheetDesc');
     els.relapseNoteInput.value = '';
+  } else {
+    els.sheetTitle.textContent = t('resetAllSheetTitle');
+    els.sheetDesc.textContent = t('resetAllSheetDesc');
   }
   els.sheetBackdrop.hidden = false;
 }
@@ -975,16 +1166,27 @@ function renderCamoClock() {
   els.camoClock.textContent = `${pad2(m)}:${pad2(s)}`;
 }
 
+function resetCamoTimer(withToast = true) {
+  if (camoTimerId) {
+    clearInterval(camoTimerId);
+    camoTimerId = null;
+  }
+  camoRunning = false;
+  camoRemainingSec = 25 * 60;
+  els.camoToggleBtn.textContent = t('camoStart');
+  els.camoStatus.textContent = t('camoIdle');
+  renderCamoClock();
+  if (withToast) {
+    showToast(state.lang === 'en' ? 'Focus timer reset to 25:00.' : '专注番茄钟已重置为 25:00');
+  }
+}
+
 function setCamouflageMode(enabled) {
   els.camouflageLayer.hidden = !enabled;
   if (enabled) {
     renderCamoClock();
-  } else if (camoTimerId) {
-    clearInterval(camoTimerId);
-    camoTimerId = null;
-    camoRunning = false;
-    els.camoToggleBtn.textContent = t('camoStart');
-    els.camoStatus.textContent = t('camoIdle');
+  } else {
+    resetCamoTimer(false);
   }
 }
 
@@ -992,6 +1194,17 @@ function setCamouflageMode(enabled) {
 function bindEvents() {
   els.tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+  });
+
+  els.themeGalleryBtn.addEventListener('click', () => {
+    renderThemeGallery();
+    els.themeModalBackdrop.hidden = false;
+  });
+  els.closeThemeModalBtn.addEventListener('click', () => {
+    els.themeModalBackdrop.hidden = true;
+  });
+  els.themeModalBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.themeModalBackdrop) els.themeModalBackdrop.hidden = true;
   });
 
   els.langToggleBtn.addEventListener('click', () => {
@@ -1003,10 +1216,11 @@ function bindEvents() {
   els.camouflageBtn.addEventListener('click', () => setCamouflageMode(true));
   els.exitCamouflageBtn.addEventListener('click', () => setCamouflageMode(false));
 
-  // Esc 快捷键一键切换防窥屏模式
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (!els.posterModalBackdrop.hidden) {
+      if (!els.themeModalBackdrop.hidden) {
+        els.themeModalBackdrop.hidden = true;
+      } else if (!els.posterModalBackdrop.hidden) {
         els.posterModalBackdrop.hidden = true;
       } else if (!els.sheetBackdrop.hidden) {
         closeSheet();
@@ -1018,7 +1232,9 @@ function bindEvents() {
 
   els.quickSettingsBtn.addEventListener('click', () => {
     switchTab('archive');
-    els.startDateInput.focus();
+    setTimeout(() => {
+      els.settingsAnchor?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
   });
 
   els.closeCrisisBtn.addEventListener('click', () => {
@@ -1030,6 +1246,7 @@ function bindEvents() {
 
   els.openLurkSheetBtn.addEventListener('click', () => openSheet('lurk'));
   els.openRelapseSheetBtn.addEventListener('click', () => openSheet('relapse'));
+  els.openResetAllSheetBtn.addEventListener('click', () => openSheet('reset_all'));
   els.closeSheetBtn.addEventListener('click', closeSheet);
   els.sheetBackdrop.addEventListener('click', (e) => {
     if (e.target === els.sheetBackdrop) closeSheet();
@@ -1056,12 +1273,30 @@ function bindEvents() {
     const next = recordContactRelapse(state, { nowMs: Date.now(), trigger, note });
     persistState(next);
     closeSheet();
+    switchTab('home');
     renderAll();
-    showToast(state.lang === 'en' ? 'Previous days archived safely. Fresh start begun.' : '已妥善归档过往清醒天数，轻装重新启程。');
+    showToast(state.lang === 'en' ? 'Previous days archived safely. Fresh start begun.' : '已妥善归档过往清醒天数，已重新从第 0 天启程。');
   });
 
-  // SOS 呼吸与冲动胜利
+  // 确认彻底重置全部本地数据
+  els.resetAllForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fresh = resetAllData(state, Date.now());
+    burnDrafts = [];
+    stopBreathSession(true);
+    persistState(fresh);
+    closeSheet();
+    switchTab('home');
+    renderAll();
+    showToast(state.lang === 'en' ? 'All records reset cleanly to Day 0.' : '全部本地记录已清空重置，从第 0 天重新出发。');
+  });
+
+  // SOS 呼吸启停、独立重置与冲动胜利
   els.breathToggleBtn.addEventListener('click', toggleBreathSession);
+  els.breathResetBtn.addEventListener('click', () => {
+    stopBreathSession(true);
+    showToast(state.lang === 'en' ? 'Breathing timer reset to 01:30.' : '呼吸倒计时已重置为 90 秒');
+  });
   els.breathSoundBtn.addEventListener('click', () => {
     breathSoundEnabled = !breathSoundEnabled;
     els.breathSoundBtn.setAttribute('aria-pressed', String(breathSoundEnabled));
@@ -1127,7 +1362,7 @@ function bindEvents() {
   els.downloadPosterBtn.addEventListener('click', () => {
     const metrics = computeMetrics(state, Date.now());
     const dataUrl = els.posterCanvas.toDataURL('image/png');
-    const filename = `nocnt-day-${metrics.currentDays}-${metrics.todayKey}.png`;
+    const filename = `weiguang-${state.themeId}-day-${metrics.currentDays}-${metrics.todayKey}.png`;
     els.posterSavedImg.src = dataUrl;
     els.posterDirectDownloadLink.href = dataUrl;
     els.posterDirectDownloadLink.download = filename;
@@ -1182,12 +1417,15 @@ function bindEvents() {
     );
   });
 
-  // 保存起始时间（补录）与代号
+  // 保存起始时间（全端严格解析）与代号
   els.saveSettingsBtn.addEventListener('click', () => {
     try {
       let next = state;
       if (els.startDateInput.value) {
-        const parsedMs = new Date(els.startDateInput.value).getTime();
+        const parsedMs = parseLocalDateTimeString(els.startDateInput.value);
+        if (!Number.isFinite(parsedMs)) {
+          throw new Error(state.lang === 'en' ? 'Invalid start date format.' : '请填写有效的起始日期与时间');
+        }
         next = updateStreakStart(next, parsedMs, Date.now());
       }
       next = {
@@ -1210,7 +1448,7 @@ function bindEvents() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nocnt-backup-${computeMetrics(state, Date.now()).todayKey}.json`;
+    a.download = `weiguang-backup-${computeMetrics(state, Date.now()).todayKey}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showToast(state.lang === 'en' ? 'JSON backup exported.' : '本地恢复备份已导出。');
@@ -1234,7 +1472,7 @@ function bindEvents() {
     }
   });
 
-  // 一键清缓存更新版本（专治微信与 iOS Safari 顽固 PWA 缓存）
+  // 一键清缓存更新版本
   els.forceUpdateBtn.addEventListener('click', async () => {
     showToast(state.lang === 'en' ? 'Clearing cache and refreshing...' : '正在清理缓存并刷新至最新版本…');
     try {
@@ -1254,7 +1492,7 @@ function bindEvents() {
     window.location.replace(url.toString());
   });
 
-  // 番茄钟伪装交互
+  // 防窥屏番茄钟启停与重置
   els.camoToggleBtn.addEventListener('click', () => {
     if (camoRunning) {
       clearInterval(camoTimerId);
@@ -1275,24 +1513,14 @@ function bindEvents() {
         camoTimerId = null;
         camoRunning = false;
         els.camoToggleBtn.textContent = t('camoStart');
+        els.camoStatus.textContent = t('camoIdle');
       }
     }, 1000);
   });
 
-  els.camoResetBtn.addEventListener('click', () => {
-    if (camoTimerId) {
-      clearInterval(camoTimerId);
-      camoTimerId = null;
-    }
-    camoRunning = false;
-    camoRemainingSec = 25 * 60;
-    els.camoToggleBtn.textContent = t('camoStart');
-    els.camoStatus.textContent = t('camoIdle');
-    renderCamoClock();
-  });
+  els.camoResetBtn.addEventListener('click', () => resetCamoTimer(true));
 }
 
-// 注册 PWA Service Worker
 function registerServiceWorker() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {
